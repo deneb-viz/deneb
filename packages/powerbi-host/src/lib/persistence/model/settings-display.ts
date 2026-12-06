@@ -16,7 +16,7 @@ export class SettingsDisplay extends formattingSettings.CompositeCard {
     groups = [this.rendering, this.scrollbars, this.scrollEvents];
     onPreProcess(): void {
         this.rendering.scaleToZoom.disabled =
-            this.rendering.renderMode.value !== 'canvas';
+            this.rendering.renderMode.value === 'svg';
     }
 }
 
