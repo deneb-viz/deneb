@@ -81,6 +81,22 @@ describe('HostSettingsModel (base, no editor card)', () => {
         expect(model.developer.visible).toBe(false);
     });
 
+    // A label on a card or group that is never shown would be sent for
+    // translation and never displayed.
+    it('gives the never-shown cards and their groups no labels', () => {
+        const model = new HostSettingsModel();
+        for (const card of [
+            model.vega,
+            model.stateManagement,
+            model.developer
+        ]) {
+            for (const item of [card, ...card.groups]) {
+                expect(item.displayNameKey).toBeUndefined();
+                expect(item.descriptionKey).toBeUndefined();
+            }
+        }
+    });
+
     it('has no editor property', () => {
         const model = new HostSettingsModel();
         expect(Object.prototype.hasOwnProperty.call(model, 'editor')).toBe(

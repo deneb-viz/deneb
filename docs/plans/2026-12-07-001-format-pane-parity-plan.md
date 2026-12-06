@@ -40,7 +40,11 @@
 ### Not in this plan
 
 - Each interactivity setting, render mode and scale to report zoom is held twice: on the card that shows it, and on the hidden card that shared code reads. Both copies are read from the same saved property, so they cannot disagree. Holding each once means moving about 15 readers, and is a separate change.
-- The labels of the hidden cards are no longer shown anywhere through a card. Removing them, and the `developer` object's locale override, is a separate clean-up.
+- The `developer` object's locale override is read only when `PBIVIZ_DEV_MODE` is on, and has no control now that its card is hidden. Removing it changes `capabilities.json` in both editions, so it is a separate decision.
+
+### Added after the plan was written
+
+- The hidden cards, their groups and the slices only they hold lost their labels. Nothing displays them, so the 31 strings they used were removed from `packages/powerbi-host/stringResources/en-US.json`. The interactivity slices keep theirs, because the Interactivity card shows them.
 
 ## File structure
 
