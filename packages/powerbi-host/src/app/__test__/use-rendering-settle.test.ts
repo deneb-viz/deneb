@@ -14,6 +14,16 @@ vi.mock('../../state', () => ({
     ) => selector({ updates: { options: store.options } })
 }));
 
+/** The renderer the viewer has decided on, or `null` while the WebGPU adapter check runs. */
+const renderer = vi.hoisted(() => ({ resolved: 'canvas' as string | null }));
+
+vi.mock('@deneb-viz/app-core', () => ({
+    useDenebState: (
+        selector: (state: { project: { renderMode: string } }) => unknown
+    ) => selector({ project: { renderMode: 'webgpu' } }),
+    useResolvedRenderMode: () => renderer.resolved
+}));
+
 type HarnessProps = {
     surface: string;
     isRenderless: boolean;
@@ -53,6 +63,7 @@ describe('useRenderingSettle', () => {
         ).IS_REACT_ACT_ENVIRONMENT = true;
         vi.useFakeTimers();
         store.options = {};
+        renderer.resolved = 'canvas';
         root = createRoot(document.createElement('div'));
     });
 
@@ -97,6 +108,20 @@ describe('useRenderingSettle', () => {
         act(() => vi.advanceTimersByTime(300));
         render({ surface: 'viewer', isRenderless: false, appProps });
         act(() => vi.advanceTimersByTime(200));
+        expect(appProps.onSettleClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('arms the settle timer only once the WebGPU adapter check has decided the renderer', () => {
+        const appProps = createAppProps();
+        renderer.resolved = null;
+        render({ surface: 'viewer', isRenderless: false, appProps });
+        act(() => vi.advanceTimersByTime(3000));
+        expect(appProps.onSettleClose).not.toHaveBeenCalled();
+        renderer.resolved = 'webgpu';
+        render({ surface: 'viewer', isRenderless: false, appProps });
+        act(() => vi.advanceTimersByTime(499));
+        expect(appProps.onSettleClose).not.toHaveBeenCalled();
+        act(() => vi.advanceTimersByTime(1));
         expect(appProps.onSettleClose).toHaveBeenCalledTimes(1);
     });
 

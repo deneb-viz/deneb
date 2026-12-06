@@ -1,4 +1,14 @@
+import { renderModule } from 'vega';
 import { type SpecRenderMode } from '@deneb-viz/vega-runtime/embed';
+
+/**
+ * The renderer registered under a name, if any. Vega's typings declare only
+ * the two-argument form, which registers one; called with a name alone,
+ * `renderModule` returns what is registered under it.
+ */
+const getRegisteredRenderer = renderModule as unknown as (
+    name: string
+) => unknown;
 
 /**
  * How long to wait for the browser to offer a GPU adapter before treating
@@ -23,22 +33,25 @@ export const getKnownWebGpuAvailability = (): boolean | undefined =>
     knownAvailability;
 
 /**
- * Checks once per page whether the browser offers a GPU adapter, and resolves
- * with the answer. Later calls get the same answer without asking again.
+ * Checks once per page whether a view can draw with WebGPU, and resolves with
+ * the answer. Later calls get the same answer without asking again.
  *
+ * The host must have registered the `webgpu` renderer by importing
+ * `vega-webgpu`; Vega cannot draw with a renderer it does not know. And
  * `navigator.gpu` alone is not enough: a browser can expose the API and still
  * have no adapter, for a blocklisted GPU or a host that renders without one,
  * and the WebGPU renderer then draws nothing at all.
  */
 export const checkWebGpuAvailability = (): Promise<boolean> => {
-    availability ??= requestAdapter().then((available) => {
+    availability ??= canDrawWithWebGpu().then((available) => {
         knownAvailability = available;
         return available;
     });
     return availability;
 };
 
-const requestAdapter = async (): Promise<boolean> => {
+const canDrawWithWebGpu = async (): Promise<boolean> => {
+    if (!getRegisteredRenderer('webgpu')) return false;
     const gpu = (navigator as WebGpuNavigator).gpu;
     if (!gpu) return false;
     let timer: ReturnType<typeof setTimeout> | undefined;

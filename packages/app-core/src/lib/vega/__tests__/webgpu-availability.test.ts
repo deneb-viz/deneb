@@ -2,6 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { resolveRenderMode } from '../webgpu-availability';
 
+/** Whether the host has registered the `webgpu` renderer with Vega. */
+const registry = vi.hoisted(() => ({ hasWebGpuRenderer: true }));
+
+vi.mock('vega', () => ({
+    renderModule: (name: string) =>
+        name === 'webgpu' && registry.hasWebGpuRenderer ? {} : undefined
+}));
+
 /** A fresh copy of the module, since the availability check is kept per page. */
 const loadModule = async () => {
     vi.resetModules();
@@ -12,6 +20,7 @@ const stubGpu = (requestAdapter: () => Promise<unknown>) =>
     vi.stubGlobal('navigator', { gpu: { requestAdapter } });
 
 afterEach(() => {
+    registry.hasWebGpuRenderer = true;
     vi.unstubAllGlobals();
     vi.useRealTimers();
 });
@@ -76,6 +85,15 @@ describe('checkWebGpuAvailability', () => {
             await loadModule();
         expect(await checkWebGpuAvailability()).toBe(false);
         expect(getKnownWebGpuAvailability()).toBe(false);
+    });
+
+    it('reports no WebGPU when the host has not registered the webgpu renderer', async () => {
+        registry.hasWebGpuRenderer = false;
+        const requestAdapter = vi.fn(async () => ({}));
+        stubGpu(requestAdapter);
+        const { checkWebGpuAvailability } = await loadModule();
+        expect(await checkWebGpuAvailability()).toBe(false);
+        expect(requestAdapter).not.toHaveBeenCalled();
     });
 
     it('reports no WebGPU when the browser offers no adapter', async () => {
