@@ -16,7 +16,7 @@ export {
     type CreateProjectFromTemplateOptions,
     ImportDropzone
 } from './features/project-create';
-export { VisualViewer } from './features/visual-viewer';
+export { VisualViewer, useResolvedRenderMode } from './features/visual-viewer';
 export { en_US } from './i18n';
 export * from './lib/application';
 export { type I18nLocale, type Translations } from './lib/i18n';

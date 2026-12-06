@@ -47,6 +47,7 @@ export const DenebPlatformProviderContext =
 export const DenebPlatformProvider = ({
     embedContainerSetByHost = false,
     isDownloadPermitted = true,
+    isGpuRenderingPermitted = true,
     onCreateProject,
     onEnableCrossHighlight,
     onDisableCrossHighlight,
@@ -67,6 +68,7 @@ export const DenebPlatformProvider = ({
         () => ({
             embedContainerSetByHost,
             isDownloadPermitted,
+            isGpuRenderingPermitted,
             onCreateProject,
             onEnableCrossHighlight,
             onDisableCrossHighlight,
@@ -86,6 +88,7 @@ export const DenebPlatformProvider = ({
             downloadJsonFile,
             embedContainerSetByHost,
             isDownloadPermitted,
+            isGpuRenderingPermitted,
             launchUrl,
             onCreateProject,
             onEnableCrossHighlight,

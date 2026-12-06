@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
+import { useDenebState, useResolvedRenderMode } from '@deneb-viz/app-core';
 
+import { isGpuRenderingPermitted } from '../lib/host';
 import { useDenebVisualState } from '../state';
 import { type VisualAppProps } from './kernel-config';
 
@@ -25,6 +27,10 @@ const RENDERING_MODE_SETTLE_MS = 500;
  *    flight, so a render slower than the timer is closed by its own embed
  *    callback (or the safety net) and is never pre-empted mid-render, and
  *    Power BI's export capture cannot see pre-render content.
+ *  - A view set to WebGPU is held back until the adapter check decides its
+ *    renderer, which can take longer than the settle delay. The timer is
+ *    armed once the renderer is decided, so the wait is never closed as an
+ *    update that does not reach Vega.
  *
  * Effect cleanup clears the previous timer when the next update or surface
  * arrives, so at most one settle timer is in flight however many updates
@@ -38,16 +44,25 @@ const RENDERING_MODE_SETTLE_MS = 500;
 export const useRenderingSettle = (
     surface: string,
     isRenderless: boolean,
-    { onRenderingFinished, onSettleClose }: VisualAppProps
+    { host, onRenderingFinished, onSettleClose }: VisualAppProps
 ) => {
     const visualUpdateOptions = useDenebVisualState(
         (state) => state.updates.options
     );
+    const chosenRenderMode = useDenebState(
+        (state) => state.project.renderMode
+    );
+    const isRendererPending =
+        useResolvedRenderMode(
+            chosenRenderMode,
+            isGpuRenderingPermitted(host.hostEnv)
+        ) === null;
     useEffect(() => {
         if (isRenderless) {
             onRenderingFinished();
             return;
         }
+        if (isRendererPending) return;
         const settleId = window.setTimeout(() => {
             onSettleClose();
         }, RENDERING_MODE_SETTLE_MS);
@@ -58,6 +73,7 @@ export const useRenderingSettle = (
         visualUpdateOptions,
         surface,
         isRenderless,
+        isRendererPending,
         onRenderingFinished,
         onSettleClose
     ]);

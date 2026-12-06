@@ -123,7 +123,8 @@ const PROVIDER_OPTIONS: RadioOption[] = [
 
 const RENDER_MODE_OPTIONS: RadioOption[] = [
     { value: 'canvas', labelKey: 'Enum_Grammar_RenderMode_Canvas' },
-    { value: 'svg', labelKey: 'Enum_Grammar_RenderMode_Svg' }
+    { value: 'svg', labelKey: 'Enum_Grammar_RenderMode_Svg' },
+    { value: 'webgpu', labelKey: 'Enum_Grammar_RenderMode_WebGPU' }
 ];
 
 export const ProviderSettings = ({ sectionMatchView }: RowComponentProps) => {
@@ -185,7 +186,7 @@ export const ScaleToZoomSettings = ({
             translate: state.i18n.translate
         }));
     const tooltipMountNode = useSettingsPaneTooltip();
-    const isCanvas = renderMode === 'canvas';
+    const isCanvas = renderMode !== 'svg';
     const onChange = useCallback(
         (_ev: unknown, data: { checked: boolean }) =>
             setScaleToZoom(data.checked),

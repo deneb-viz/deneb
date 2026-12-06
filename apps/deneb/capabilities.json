@@ -171,6 +171,11 @@
                                 "displayNameKey": "Enum_RenderMode_Canvas",
                                 "displayName": "Canvas",
                                 "value": "canvas"
+                            },
+                            {
+                                "displayNameKey": "Enum_RenderMode_WebGPU",
+                                "displayName": "WebGPU (experimental)",
+                                "value": "webgpu"
                             }
                         ]
                     }

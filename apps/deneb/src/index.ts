@@ -4,6 +4,10 @@ import VisualConstructorOptions = powerbi.extensibility.visual.VisualConstructor
 
 import { VisualKernel } from '@deneb-viz/powerbi-host';
 import { KERNEL_CONFIG } from './app/kernel-config';
+// Registers the `webgpu` renderer on the visual's one copy of vega-scenegraph.
+// The import is eager, so a browser without `navigator.gpu` logs one warning
+// when the visual loads. The viewer draws such a view with canvas.
+import 'vega-webgpu';
 
 /**
  * Power BI resolves `visualClassName` from `pbiviz.json` against this
