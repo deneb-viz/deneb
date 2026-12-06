@@ -28,15 +28,11 @@ const StateManagementToggleSwitch = onObject(
 
 /**
  * Render mode and scale to report zoom, grouped as Deneb's settings pane
- * groups them. Both are stored on other objects than this card's. Hidden
- * unless the visual shows its author settings
- * (`HostSettingsModel.showAuthorSettings`), because a hidden group is left
- * out of the card's reset too.
+ * groups them. Both are stored on other objects than this card's.
  */
 class SettingsDisplayGroupRendering extends formattingSettings.Group {
     name = 'rendering';
     displayNameKey = 'Objects_Display_Group_Rendering';
-    visible = false;
     renderMode = new VegaAutoDropdown({
         name: 'renderMode',
         displayNameKey: 'Objects_Vega_RenderMode',

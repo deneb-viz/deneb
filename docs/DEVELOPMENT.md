@@ -292,6 +292,7 @@ In addition to JSON feature flags, we also use a small set of developer-focused 
 - `PBIVIZ_DEV_MODE`:
     - Enables developer-specific features for the Power BI visual.
     - Accepts typical truthy/falsey values.
+    - Does not add cards to the format pane. The `vega`, `stateManagement` and `developer` objects are never shown there; read their saved values from a PBIP project.
 - `LOG_LEVEL`:
     - Sets the logging level for development and packaging validation (replaces the prior hard-coded const; behavior is unchanged, see levels below).
     - Accepts a numeric level as described in the Logging section.

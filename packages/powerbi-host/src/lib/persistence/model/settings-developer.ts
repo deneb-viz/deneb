@@ -1,10 +1,15 @@
 import { DEFAULTS } from './constants';
 import { formattingSettings } from 'powerbi-visuals-utils-formattingmodel';
 
+/**
+ * Holds the version the saved properties were written by and the locale a
+ * developer build may override. Never shown in the format pane.
+ */
 export class SettingsDeveloper extends formattingSettings.CompositeCard {
     name = 'developer';
     displayNameKey = 'Objects_Developer';
     descriptionKey = 'Objects_Developer_Description';
+    visible = false;
     versioning = new SettingsDeveloperGroupVersioning(Object());
     localization = new SettingsDeveloperGroupLocalization(Object());
     groups = [this.versioning, this.localization];

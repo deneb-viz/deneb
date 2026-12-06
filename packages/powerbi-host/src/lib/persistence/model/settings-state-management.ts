@@ -1,10 +1,15 @@
 import { formattingSettings } from 'powerbi-visuals-utils-formattingmodel';
 import { DEFAULTS } from './constants';
 
+/**
+ * Holds the visual's internal state, for shared code to read. Never shown
+ * in the format pane.
+ */
 export class SettingsStateManagement extends formattingSettings.CompositeCard {
     name = 'stateManagement';
     displayNameKey = 'Objects_StateManagement';
     descriptionKey = 'Objects_StateManagement_Description';
+    visible = false;
     viewport = new SettingsStateManagementGroupViewport(Object());
     projectMetadata = new SettingsStateManagementGroupProjectMetadata(Object());
     groups = [this.viewport, this.projectMetadata];

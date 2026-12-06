@@ -44,7 +44,6 @@ vi.mock('../../lib/state', async () => {
 
 vi.mock('../../lib/persistence', () => ({
     getVisualFormattingModel: vi.fn(() => ({
-        resolveDeveloperSettings: vi.fn(),
         stateManagement: {
             viewport: {
                 viewportHeight: { value: '710' },
@@ -160,8 +159,7 @@ const buildHarness = () => {
                 dataViews: [
                     { metadata: { columns: [{ displayName: 'stub' }] } }
                 ]
-            } as unknown as powerbi.extensibility.visual.VisualUpdateOptions,
-            isDeveloperMode: false
+            } as unknown as powerbi.extensibility.visual.VisualUpdateOptions
         });
     };
     return { state, embedCommits, drive };

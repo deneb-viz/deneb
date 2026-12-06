@@ -13,9 +13,16 @@ const CROSS_FILTER_LIMITS = {
     dataPointsStepValue: 1
 };
 
+/**
+ * Holds the template (spec, config and provider) and every other setting
+ * saved on the `vega` object, for shared code to read. Never shown: the
+ * format pane shows the settings an author may change on the interactivity
+ * and rendered visual cards.
+ */
 export class SettingsVega extends formattingSettings.CompositeCard {
     name = 'vega';
     displayNameKey = 'Objects_Vega';
+    visible = false;
     output = new SettingsVegaGroupOutput(Object());
     logging = new SettingsVegaLoggingGroup(Object());
     interactivity = new SettingsVegaInteractivityGroup(Object());

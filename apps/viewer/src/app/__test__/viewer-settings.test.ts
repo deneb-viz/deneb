@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FormattingSettingsService } from 'powerbi-visuals-utils-formattingmodel';
 
 import { getDenebState } from '@deneb-viz/app-core';
+import { HostSettingsModel } from '@deneb-viz/powerbi-host';
 import { ViewerSettingsModel } from '../viewer-settings';
 import { TEMPLATE_PROPERTIES } from '../template-card';
 
@@ -185,12 +186,20 @@ describe('ViewerSettingsModel format pane', () => {
         );
     });
 
-    it('keeps the host cards hidden, in developer mode too', () => {
+    it('never shows the cards that hold the template and internal state', () => {
         const model = populated();
-        model.resolveDeveloperSettings(true);
         expect(model.vega.visible).toBe(false);
         expect(model.stateManagement.visible).toBe(false);
         expect(model.developer.visible).toBe(false);
+    });
+
+    it('shows the cards every edition shares, unchanged, after its own Template card', () => {
+        const shared = service.buildFormattingModel(
+            service.populateFormattingSettingsModel(HostSettingsModel, {
+                metadata: { columns: [], objects: {} }
+            } as powerbi.DataView)
+        );
+        expect(build(populated()).cards.slice(1)).toEqual(shared.cards);
     });
 
     it('reads the saved template into the hidden host vega card', () => {

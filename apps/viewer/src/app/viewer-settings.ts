@@ -5,15 +5,9 @@ import { HostSettingsModel } from '@deneb-viz/powerbi-host';
 import { ViewerTemplateCard } from './template-card';
 
 /**
- * The visual's format pane: the template, then the host's author settings
- * (interactivity, and the rendered visual card with its rendering group),
- * then data limit settings.
- *
- * The host's `vega`, `stateManagement` and `developer` cards stay in `cards`
- * because only listed cards are populated from the saved properties, and
- * shared code reads the template's spec, config and provider from them.
- * They are always hidden, in developer mode too, so the format pane never
- * shows the spec or internal state.
+ * The visual's format pane: this app's template card first, followed by the
+ * cards every edition shares (interactivity, rendered visual and data
+ * limit).
  */
 export class ViewerSettingsModel extends HostSettingsModel {
     viewerTemplate = new ViewerTemplateCard(
@@ -21,21 +15,6 @@ export class ViewerSettingsModel extends HostSettingsModel {
     );
     cards: formattingSettings.Cards[] = [
         this.viewerTemplate,
-        this.display,
-        this.dataLimit,
-        this.vega,
-        this.stateManagement,
-        this.developer
+        ...this.genericCards
     ];
-    resolveDeveloperSettings = () => {
-        this.vega.visible = false;
-        this.stateManagement.visible = false;
-        this.developer.visible = false;
-    };
-
-    constructor() {
-        super();
-        this.resolveDeveloperSettings();
-        this.showAuthorSettings();
-    }
 }
