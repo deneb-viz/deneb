@@ -641,7 +641,7 @@ export class VisualKernel implements IVisual {
         const { setVisualUpdateOptions } =
             useDenebVisualState.getState().updates;
         const previousCrossFilterSettings = getCrossFilterSettings();
-        setVisualUpdateOptions({ options, isDeveloperMode: IS_DEVELOPER_MODE });
+        setVisualUpdateOptions({ options });
         if (
             isSelectionWithdrawn(
                 previousCrossFilterSettings,

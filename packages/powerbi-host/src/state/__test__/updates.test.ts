@@ -53,8 +53,7 @@ const buildPayload = (): VisualUpdateDataPayload =>
             viewport: { width: 100, height: 100 },
             type: 0,
             isInFocus: false
-        },
-        isDeveloperMode: false
+        }
     }) as unknown as VisualUpdateDataPayload;
 
 const buildSuccessGetState = () => ({
@@ -70,7 +69,6 @@ const buildSuccessGetState = () => ({
 
 const buildSuccessSettingsStub = () =>
     ({
-        resolveDeveloperSettings: vi.fn(),
         stateManagement: {
             viewport: {
                 viewportHeight: { value: '0' },

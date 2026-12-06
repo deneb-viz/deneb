@@ -173,6 +173,16 @@ Per-field configuration of which support fields (`__highlight__`, `__format__`, 
 - **UI:** Dataset accordion item in the Settings pane (`@deneb-viz/app-core`)
 - **Full API docs:** [`packages/data-core/doc/support-fields.md`](packages/data-core/doc/support-fields.md)
 
+### Format Pane
+
+Both editions show the same cards in Power BI's format pane, after one card of their own: Deneb's editor card, and Deneb Runtime's template card.
+
+- **Composition:** `HostSettingsModel` (`@deneb-viz/powerbi-host`) lists the shared cards in `genericCards`. Each edition's model sets `cards` to its own card followed by `...genericCards`, and nothing else. A test in each app checks that everything after its own card equals what the host model builds.
+- **Shown:** Interactivity, Rendered visual and Data limit. The settings pane in Deneb's editor changes the same saved properties as the Interactivity card and the Rendered visual card's Rendering group.
+- **Never shown:** the `vega`, `stateManagement` and `developer` cards hide themselves. They stay listed because only a listed card is populated from the saved properties, and shared code reads the spec, config, provider and internal state from them. Read their saved values from a PBIP project. They have no labels: a string for a card that is never shown would be sent for translation and never displayed.
+- **A setting stored on another object:** a card can show a setting that is stored on a different capabilities object, through `onObject` (`slice-on-object.ts`). The property stays where capabilities declare it.
+- **Reset:** a card's "Reset to default" reverts every slice in its visible groups, hidden slices included. Keep the spec and internal state off any card an author can reset.
+
 ### Bindings Pane
 
 Signals and Vega-Lite parameters with an input `bind` get controls that Deneb renders itself. Vega's own binding form is switched off.

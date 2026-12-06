@@ -1,5 +1,6 @@
 import type powerbi from 'powerbi-visuals-api';
 import { describe, expect, it } from 'vitest';
+import { FormattingSettingsService } from 'powerbi-visuals-utils-formattingmodel';
 
 import {
     HostSettingsModel,
@@ -20,45 +21,76 @@ const fakeLocalizationManager = {
     getDisplayName: (key: string) => key
 } as unknown as powerbi.extensibility.ILocalizationManager;
 
+const service = new FormattingSettingsService(fakeLocalizationManager);
+
+/** The format pane a model class builds for a visual with no saved properties. */
+const built = (modelClass: new () => HostSettingsModel) =>
+    service.buildFormattingModel(
+        service.populateFormattingSettingsModel(modelClass, {
+            metadata: { columns: [], objects: {} }
+        } as unknown as powerbi.DataView)
+    );
+
+/** Every slice uid in a built formatting model, as `object-property`. */
+const sliceUids = (model: powerbi.visuals.FormattingModel): string[] =>
+    model.cards.flatMap((card) =>
+        card.groups.flatMap((group) =>
+            ('slices' in group ? (group.slices ?? []) : []).map(
+                (slice) => slice.uid
+            )
+        )
+    );
+
 /**
- * Characterisation of the visual's composed formatting-pane model: the
- * editor card leads, followed by the generic host cards in the base
- * model's order, and developer-mode visibility is inherited unchanged.
+ * The visual's format pane: the editor card leads, followed by the cards
+ * every edition shares.
  */
-describe('VisualFormattingSettingsModel (composed by the visual)', () => {
-    it('yields the card order: editor, display, dataLimit, stateManagement, vega, developer', () => {
-        const model = new VisualFormattingSettingsModel();
-        expect(model.cards.map((card) => card.name)).toEqual([
-            'editor',
-            'display',
-            'dataLimit',
-            'stateManagement',
-            'vega',
-            'developer'
+describe('VisualFormattingSettingsModel format pane', () => {
+    it('shows exactly the editor, interactivity, rendered visual and data limit cards', () => {
+        expect(
+            built(VisualFormattingSettingsModel).cards.map((card) => card.uid)
+        ).toEqual([
+            'editor-card',
+            'vega-card',
+            'display-card',
+            'dataLimit-card'
         ]);
     });
 
-    it('hides the developer, vega and state-management cards outside developer mode', () => {
-        const model = new VisualFormattingSettingsModel();
-        model.resolveDeveloperSettings(false);
-        expect(model.developer.visible).toBe(false);
-        expect(model.vega.visible).toBe(false);
-        expect(model.stateManagement.visible).toBe(false);
-        expect(model.editor.visible).not.toBe(false);
+    it('shows the cards every edition shares, unchanged, after its own editor card', () => {
+        expect(built(VisualFormattingSettingsModel).cards.slice(1)).toEqual(
+            built(HostSettingsModel).cards
+        );
     });
 
-    it('leaves every card visible in developer mode', () => {
-        const model = new VisualFormattingSettingsModel();
-        model.resolveDeveloperSettings(true);
-        expect(model.developer.visible).not.toBe(false);
-        expect(model.vega.visible).not.toBe(false);
-        expect(model.stateManagement.visible).not.toBe(false);
+    it('leads the rendered visual card with render mode and scale to zoom', () => {
+        const displayCard = built(VisualFormattingSettingsModel).cards.find(
+            (card) => card.uid === 'display-card'
+        );
+        const [rendering] = displayCard?.groups ?? [];
+        expect(rendering?.uid).toBe('rendering-group');
+        expect(
+            (rendering && 'slices' in rendering
+                ? (rendering.slices ?? [])
+                : []
+            ).map((slice) => slice.uid)
+        ).toEqual(['vega-renderMode', 'stateManagement-scaleToZoom']);
     });
 
-    it("keeps the host's author settings out of the format pane", () => {
-        const model = new VisualFormattingSettingsModel();
-        expect(model.cards).not.toContain(model.interactivity);
-        expect(model.display.rendering.visible).toBe(false);
+    it('never exposes the spec, config or internal state', () => {
+        const exposed = sliceUids(built(VisualFormattingSettingsModel));
+        expect(exposed.length).toBeGreaterThan(0);
+        for (const uid of [
+            'vega-jsonSpec',
+            'vega-jsonConfig',
+            'vega-provider',
+            'vega-logLevel',
+            'stateManagement-viewportHeight',
+            'stateManagement-supportFieldConfiguration',
+            'developer-locale'
+        ]) {
+            expect(exposed).not.toContain(uid);
+        }
     });
 });
 

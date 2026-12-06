@@ -60,7 +60,6 @@ export type UpdatesSlice = {
 
 export type VisualUpdateDataPayload = {
     options: powerbi.extensibility.visual.VisualUpdateOptions;
-    isDeveloperMode: boolean;
 };
 
 export const createUpdatesSlice = (): StateCreator<
@@ -98,9 +97,8 @@ export const createUpdatesSlice = (): StateCreator<
                 'updates.recordLifecycleEvent'
             ),
         setVisualUpdateOptions: (payload) => {
-            const { options, isDeveloperMode } = payload;
+            const { options } = payload;
             const settings = getVisualFormattingModel(options?.dataViews?.[0]);
-            settings.resolveDeveloperSettings(isDeveloperMode);
             // Apply consistent updates we will always need
             {
                 set(

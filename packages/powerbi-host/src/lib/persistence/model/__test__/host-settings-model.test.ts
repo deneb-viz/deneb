@@ -52,15 +52,49 @@ import {
  * for that composition's characterisation.
  */
 describe('HostSettingsModel (base, no editor card)', () => {
-    it('exposes only the generic cards, in pane order', () => {
+    // Listed by class, because the interactivity card and the `vega` card
+    // share the object name `vega`.
+    it('lists the cards every edition shares, in pane order', () => {
         const model = new HostSettingsModel();
-        expect(model.cards.map((card) => card.name)).toEqual([
-            'display',
-            'dataLimit',
-            'stateManagement',
-            'vega',
-            'developer'
+        expect(model.cards.map((card) => card.constructor.name)).toEqual([
+            'SettingsInteractivity',
+            'SettingsDisplay',
+            'SettingsDataLimit',
+            'SettingsStateManagement',
+            'SettingsVega',
+            'SettingsDeveloper'
         ]);
+    });
+
+    it('shows the interactivity, rendered visual and data limit cards, with the rendering group', () => {
+        const model = new HostSettingsModel();
+        expect(model.interactivity.visible).not.toBe(false);
+        expect(model.display.visible).not.toBe(false);
+        expect(model.dataLimit.visible).not.toBe(false);
+        expect(model.display.rendering.visible).not.toBe(false);
+    });
+
+    it('never shows the cards that hold the template and internal state', () => {
+        const model = new HostSettingsModel();
+        expect(model.vega.visible).toBe(false);
+        expect(model.stateManagement.visible).toBe(false);
+        expect(model.developer.visible).toBe(false);
+    });
+
+    // A label on a card or group that is never shown would be sent for
+    // translation and never displayed.
+    it('gives the never-shown cards and their groups no labels', () => {
+        const model = new HostSettingsModel();
+        for (const card of [
+            model.vega,
+            model.stateManagement,
+            model.developer
+        ]) {
+            for (const item of [card, ...card.groups]) {
+                expect(item.displayNameKey).toBeUndefined();
+                expect(item.descriptionKey).toBeUndefined();
+            }
+        }
     });
 
     it('has no editor property', () => {

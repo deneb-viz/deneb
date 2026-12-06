@@ -13,9 +13,17 @@ const CROSS_FILTER_LIMITS = {
     dataPointsStepValue: 1
 };
 
+/**
+ * Holds the template (spec, config and provider) and every other setting
+ * saved on the `vega` object, for shared code to read. Never shown: the
+ * format pane shows the settings an author may change on the interactivity
+ * and rendered visual cards. The card, its groups and the slices only it
+ * holds therefore have no labels, which would be sent for translation and
+ * never displayed.
+ */
 export class SettingsVega extends formattingSettings.CompositeCard {
     name = 'vega';
-    displayNameKey = 'Objects_Vega';
+    visible = false;
     output = new SettingsVegaGroupOutput(Object());
     logging = new SettingsVegaLoggingGroup(Object());
     interactivity = new SettingsVegaInteractivityGroup(Object());
@@ -24,33 +32,26 @@ export class SettingsVega extends formattingSettings.CompositeCard {
 
 class SettingsVegaGroupOutput extends formattingSettings.Group {
     name = 'output';
-    displayNameKey = 'Objects_Vega_Group_Output';
     provider = new formattingSettings.AutoDropdown({
         name: 'provider',
-        displayNameKey: 'Objects_Vega_Provider',
         value: PROJECT_DEFAULTS.provider
     });
     version = new formattingSettings.ReadOnlyText({
         name: 'version',
-        displayNameKey: 'Objects_Vega_Version',
         value: DEFAULTS.vega.version
     });
     jsonSpec = new formattingSettings.TextArea({
         name: 'jsonSpec',
-        displayNameKey: 'Objects_Vega_JsonSpec',
         placeholder: 'Specification JSON',
         value: PROJECT_DEFAULTS.spec
     });
     jsonConfig = new formattingSettings.TextArea({
         name: 'jsonConfig',
-        displayNameKey: 'Objects_Vega_JsonConfig',
         placeholder: 'Config JSON',
         value: PROJECT_DEFAULTS.config
     });
     renderMode = new formattingSettings.AutoDropdown({
         name: 'renderMode',
-        displayNameKey: 'Objects_Vega_RenderMode',
-        descriptionKey: 'Objects_Vega_RenderMode_Description',
         value: PROJECT_DEFAULTS.renderMode
     });
     slices = [
@@ -64,18 +65,20 @@ class SettingsVegaGroupOutput extends formattingSettings.Group {
 
 class SettingsVegaLoggingGroup extends formattingSettings.Group {
     name = 'logging';
-    displayNameKey = 'Objects_Vega_Group_Logging';
     logLevel = new formattingSettings.AutoDropdown({
         name: 'logLevel',
-        displayNameKey: 'Objects_Vega_LogLevel',
         value: PROJECT_DEFAULTS.logLevel
     });
     slices = [this.logLevel];
 }
 
+/**
+ * The interactivity settings saved on the `vega` object. The interactivity
+ * card lays these slices out in its own groups, so the slices have labels
+ * and this group, which is never shown, has none.
+ */
 export class SettingsVegaInteractivityGroup extends formattingSettings.Group {
     name = 'interactivity';
-    displayNameKey = 'Objects_Vega_Group_Interactivity';
     enableTooltips = new formattingSettings.ToggleSwitch({
         name: 'enableTooltips',
         displayNameKey: 'Objects_Vega_EnableTooltips',

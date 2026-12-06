@@ -3,14 +3,12 @@ import { SettingsEditor } from './settings-editor';
 
 /**
  * The visual's composed formatting-pane model: this app's editor card
- * first, followed by the generic host cards, matching the long-standing
- * formatting-pane order (editor, display, dataLimit, stateManagement,
- * vega, developer).
+ * first, followed by the cards every edition shares (interactivity,
+ * rendered visual and data limit).
  *
- * The host's author settings stay out of the format pane, because this
- * visual's settings pane edits them. Calling `showAuthorSettings()` in a
- * constructor would show them here too; the developer-mode `vega` card
- * would then duplicate them.
+ * The settings pane in the editor changes the same saved properties as the
+ * interactivity card and the rendered visual card's rendering group, so a
+ * change made in either place shows in the other.
  */
 export class VisualFormattingSettingsModel extends HostSettingsModel {
     editor = new SettingsEditor();
