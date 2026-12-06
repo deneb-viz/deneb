@@ -38,6 +38,13 @@ export type DenebPlatformProviderProps = {
      */
     isDownloadPermitted?: boolean;
     /**
+     * Whether the host lets a view draw with the GPU (the `webgpu` renderer).
+     * A host that renders off-screen, such as a report export, sets this to
+     * false, and a view set to `webgpu` draws with the canvas renderer there.
+     * Defaults to true.
+     */
+    isGpuRenderingPermitted?: boolean;
+    /**
      * Whether the embed container size is managed by the host application.
      * When true, the host is responsible for setting embedViewport dimensions.
      * When false (default), app-core will manage the container size internally.

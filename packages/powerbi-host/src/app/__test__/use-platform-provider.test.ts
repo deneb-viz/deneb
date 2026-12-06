@@ -34,10 +34,11 @@ describe('usePlatformProvider', () => {
             .split(',')
             .map((entry) => entry.trim())
             .filter((entry) => entry.length > 0);
-        // `persistOnCreateFromTemplate` is a module-level function, so it is
-        // stable and stays out of the list.
+        // `persistOnCreateFromTemplate` and `isGpuRenderingPermitted` are
+        // module-level functions, so they are stable and stay out of the list.
         expect(deps?.sort()).toEqual(
             [
+                'hostEnv',
                 'launchUrl',
                 'onRenderingError',
                 'onRenderingFinished',

@@ -37,6 +37,7 @@ import {
     shouldAdvancePrevValues
 } from '../incremental-update';
 import { computeEmbedActive } from '../embed-active';
+import { useResolvedRenderMode } from '../use-resolved-render-mode';
 import { isPaneAlongWidth } from '../bindings-pane-state';
 import { useContainerSignalOwner } from '../use-container-signal-owner';
 import { getDenebState, useDenebState } from '../../../state';
@@ -198,7 +199,7 @@ export const VisualViewer = ({
         config,
         spec,
         logLevel,
-        renderMode,
+        renderMode: chosenRenderMode,
         scaleToZoom,
         embedScale,
         previewScrollbars,
@@ -262,6 +263,7 @@ export const VisualViewer = ({
     // 198) depends on it for the U10 incremental close — and the deps
     // array is evaluated synchronously during the component body.
     const {
+        isGpuRenderingPermitted,
         onRenderingError,
         onRenderingFinished,
         onRenderingStarted,
@@ -270,12 +272,26 @@ export const VisualViewer = ({
         viewEventBinders
     } = useDenebPlatformProvider();
 
+    // The renderer the view draws with. `webgpu` falls back to `canvas` where
+    // the host or the browser cannot draw with the GPU; the author's choice in
+    // the project is left as it is, so the same report uses the GPU on a
+    // machine that has one. `null` while the adapter check is running.
+    const resolvedRenderMode = useResolvedRenderMode(
+        chosenRenderMode,
+        isGpuRenderingPermitted
+    );
+    const renderMode = resolvedRenderMode ?? chosenRenderMode;
+
     // Whether THIS instance is the single live embed. The retained (hidden)
     // editor instance and the standalone viewer instance can both be mounted at
     // once; exactly one runs live, chosen by the current interface mode (defect
     // C1). The inactive instance runs no compile/data/DPR side effects and
-    // renders a `null` spec (see `VegaEmbed`).
-    const isActive = computeEmbedActive(interfaceType, !!isEmbeddedInEditor);
+    // renders a `null` spec (see `VegaEmbed`). It also stays inactive until the
+    // renderer is known, so the first draw is not made with a renderer that is
+    // about to be replaced.
+    const isActive =
+        computeEmbedActive(interfaceType, !!isEmbeddedInEditor) &&
+        resolvedRenderMode !== null;
 
     // Install the devicePixelRatio getter override on first mount (idempotent),
     // rather than at module import time. Installed unconditionally regardless of
@@ -286,7 +302,7 @@ export const VisualViewer = ({
     }, []);
 
     const embedScaleFactor = useMemo(() => {
-        if (!scaleToZoom || renderMode !== 'canvas') return undefined;
+        if (!scaleToZoom || renderMode === 'svg') return undefined;
         const editorScale = isEmbeddedInEditor
             ? editorZoomLevel / 100
             : DEFAULT_VIEWPORT_SCALE;

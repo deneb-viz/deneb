@@ -7,6 +7,7 @@ import {
     crossFilterHandler,
     tooltipHandler
 } from '../lib/interactivity';
+import { isGpuRenderingPermitted } from '../lib/host';
 import { persistOnCreateFromTemplate } from '../lib/persistence';
 import { getVegaLoader } from '../lib/vega-embed';
 import { useDenebVisualState } from '../state';
@@ -33,7 +34,7 @@ export const usePlatformProvider = ({
         (state) => state.settings?.vega?.interactivity?.tooltipDelay?.value
     );
     const translate = useDenebState((state) => state.i18n.translate);
-    const { launchUrl } = host;
+    const { launchUrl, hostEnv } = host;
     const vegaLoader = useMemo(
         () =>
             getVegaLoader({
@@ -76,6 +77,7 @@ export const usePlatformProvider = ({
     return useMemo(
         () => ({
             embedContainerSetByHost: true,
+            isGpuRenderingPermitted: isGpuRenderingPermitted(hostEnv),
             onCreateProject: persistOnCreateFromTemplate,
             onRenderingError,
             onRenderingFinished,
@@ -86,6 +88,7 @@ export const usePlatformProvider = ({
             launchUrl
         }),
         [
+            hostEnv,
             launchUrl,
             onRenderingError,
             onRenderingFinished,
