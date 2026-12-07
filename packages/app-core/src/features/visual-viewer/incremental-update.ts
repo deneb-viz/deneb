@@ -1,6 +1,11 @@
 import { type View } from 'vega';
 import { logDebug } from '@deneb-viz/utils/logging';
 import { DATASET_DEFAULT_NAME } from '@deneb-viz/data-core/dataset';
+import {
+    getDenebDataSignalValue,
+    SIGNAL_DENEB_DATA,
+    type DenebDatasetFacts
+} from '@deneb-viz/vega-runtime/signals';
 
 /**
  * Extended View type that includes the error handler property.
@@ -10,6 +15,16 @@ import { DATASET_DEFAULT_NAME } from '@deneb-viz/data-core/dataset';
 type ViewWithError = View & {
     error: ((err: Error) => void) | undefined;
 };
+
+/**
+ * `View.runAsync` with the `prerun` callback that Vega documents and
+ * implements. Vega's type declarations give the method no parameters.
+ */
+type RunAsyncWithPrerun = (
+    this: View,
+    encode: string | undefined,
+    prerun: () => void
+) => Promise<View>;
 
 /**
  * Options for performing an incremental data update on a Vega view.
@@ -23,6 +38,12 @@ export type IncrementalUpdateOptions = {
      * The new data values to apply
      */
     values: unknown[];
+    /**
+     * Facts about the new values, written to the `denebData` signal in the
+     * run that applies them. Leave it out when the spec defines `denebData`
+     * itself: that signal is the author's and is never written.
+     */
+    datasetFacts?: DenebDatasetFacts;
     /**
      * Callback when the update fails - should trigger re-compile
      */
@@ -54,6 +75,7 @@ const inFlightIncrementalUpdates = new WeakSet<View>();
  * - Deep copying data to ensure Vega sees new object references
  * - Detecting Vega internal errors via error handler override
  * - Calling appropriate success/failure callbacks
+ * - Writing the dataset facts to `denebData` in the same run as the data
  *
  * @remarks
  * If an error occurs during dataflow evaluation (e.g., stateful transforms like aggregate/force), the `onFailure`
@@ -62,6 +84,7 @@ const inFlightIncrementalUpdates = new WeakSet<View>();
 export const performIncrementalUpdate = ({
     view,
     values,
+    datasetFacts,
     onFailure,
     onSuccess
 }: IncrementalUpdateOptions): void => {
@@ -156,7 +179,21 @@ export const performIncrementalUpdate = ({
          * evaluation, we detect it via the error handler override and call the failure callback.
          */
         view.data(DATASET_DEFAULT_NAME, valuesCopy);
-        view.runAsync()
+        /**
+         * The facts are set as the run that applies the values starts, so no
+         * frame is drawn with new rows and old facts. A signal set while a
+         * run is paused on an asynchronous operator can be missed by that
+         * run, which is why Vega's own bindings write at this point too.
+         */
+        (view.runAsync as RunAsyncWithPrerun)
+            .call(view, undefined, () => {
+                if (datasetFacts) {
+                    view.signal(
+                        SIGNAL_DENEB_DATA,
+                        getDenebDataSignalValue(datasetFacts)
+                    );
+                }
+            })
             .then(() => {
                 if (internalErrorMessage) {
                     handleFailure('internal Vega error during update');

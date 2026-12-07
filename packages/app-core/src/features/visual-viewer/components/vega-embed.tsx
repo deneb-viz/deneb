@@ -7,6 +7,7 @@ import { Handler as VegaTooltipHandler } from 'vega-tooltip';
 import { VegaViewServices } from '@deneb-viz/vega-runtime/view';
 import { VegaPatternFillServices } from '@deneb-viz/vega-runtime/pattern-fill';
 import { patchSpecWithData } from '@deneb-viz/vega-runtime/spec-processing';
+import { patchSpecWithDenebData } from '@deneb-viz/vega-runtime/signals';
 import { logDebug, logRender } from '@deneb-viz/utils/logging';
 import { useDenebState } from '../../../state';
 import { type ViewEventBinder } from '../../../components/deneb-platform';
@@ -77,6 +78,7 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
     const {
         compilation,
         generateRenderId,
+        isTruncated,
         logError,
         provider,
         setViewReady,
@@ -84,6 +86,7 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
     } = useDenebState((state) => ({
         compilation: state.compilation.result,
         generateRenderId: state.interface.generateRenderId,
+        isTruncated: state.dataset.isTruncated,
         logError: state.compilation.logError,
         provider: state.project.provider,
         setViewReady: state.compilation.setViewReady,
@@ -216,11 +219,22 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
             return null;
         }
 
-        const patchedSpec = patchSpecWithData(
+        const specWithData = patchSpecWithData(
             compilation.parsed.spec as object,
             values,
             provider
         );
+
+        // The facts are set where the rows are patched in, so a new view
+        // never starts with rows from one delivery and facts from another.
+        // Like `values`, `isTruncated` is read here and is not a dependency
+        // of this memo. A spec that defines `denebData` itself keeps its own.
+        const patchedSpec = compilation.parsed.patchedDenebData
+            ? patchSpecWithDenebData(specWithData, {
+                  isTruncated,
+                  rowCount: values.length
+              })
+            : specWithData;
 
         logDebug('VegaEmbed: Spec ready for embedding', {
             rowCount: values.length

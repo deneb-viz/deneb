@@ -30,7 +30,9 @@ const makeFakeView = (originalError?: (err: Error) => void) => {
     const view = {
         error: originalError,
         data: vi.fn(),
-        runAsync: vi.fn(() => {
+        signal: vi.fn(),
+        runAsync: vi.fn((_encode?: string, prerun?: () => void) => {
+            prerun?.();
             let resolve!: (value?: unknown) => void;
             let reject!: (reason?: unknown) => void;
             const promise = new Promise<unknown>((res, rej) => {
@@ -75,6 +77,70 @@ describe('performIncrementalUpdate — happy path', () => {
         expect(onSuccess).toHaveBeenCalledTimes(1);
         expect(onFailure).not.toHaveBeenCalled();
         expect(view.error).toBe(trueOriginal);
+    });
+});
+
+describe('performIncrementalUpdate — dataset facts', () => {
+    it('writes the facts to denebData in the run that applies the values', async () => {
+        const { view, deferreds } = makeFakeView();
+        const callOrder: string[] = [];
+        view.data.mockImplementation(() => callOrder.push('data'));
+        view.signal.mockImplementation(() => callOrder.push('signal'));
+
+        performIncrementalUpdate({
+            view: asView(view),
+            values: [{ a: 1 }],
+            datasetFacts: { isTruncated: true, rowCount: 1 },
+            onFailure: vi.fn(),
+            onSuccess: vi.fn()
+        });
+
+        expect(view.signal).toHaveBeenCalledWith('denebData', {
+            dataset: { isTruncated: true, rowCount: 1 }
+        });
+        expect(view.runAsync).toHaveBeenCalledTimes(1);
+        expect(callOrder).toEqual(['data', 'signal']);
+
+        deferreds[0].resolve(view);
+        await flush();
+    });
+
+    it('writes no signal when it is given no facts', async () => {
+        const { view, deferreds } = makeFakeView();
+
+        performIncrementalUpdate({
+            view: asView(view),
+            values: [{ a: 1 }],
+            onFailure: vi.fn(),
+            onSuccess: vi.fn()
+        });
+
+        expect(view.signal).not.toHaveBeenCalled();
+        expect(view.data).toHaveBeenCalledTimes(1);
+
+        deferreds[0].resolve(view);
+        await flush();
+    });
+
+    it('reports a failure, so the caller re-compiles, when the signal cannot be written', async () => {
+        const { view } = makeFakeView();
+        view.signal.mockImplementation(() => {
+            throw new Error('Unrecognized signal name: "denebData"');
+        });
+        const onFailure = vi.fn();
+        const onSuccess = vi.fn();
+
+        performIncrementalUpdate({
+            view: asView(view),
+            values: [{ a: 1 }],
+            datasetFacts: { isTruncated: false, rowCount: 1 },
+            onFailure,
+            onSuccess
+        });
+        await flush();
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onSuccess).not.toHaveBeenCalled();
     });
 });
 

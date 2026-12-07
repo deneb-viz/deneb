@@ -211,6 +211,7 @@ export const VisualViewer = ({
         scrollEventThrottle,
         lastCompiled,
         values,
+        isTruncated,
         compileSpec,
         enableIncrementalDataUpdates,
         incrementalUpdateThreshold,
@@ -220,7 +221,8 @@ export const VisualViewer = ({
         logDurableWarn,
         translate,
         boundSignals,
-        bindingsSettings
+        bindingsSettings,
+        patchedDenebData
     } = useDenebState((state) => ({
         spec: state.project.spec,
         config: state.project.config,
@@ -239,6 +241,7 @@ export const VisualViewer = ({
         scrollEventThrottle: state.visualRender.scrollEventThrottle,
         lastCompiled: state.compilation.lastCompiled,
         values: state.dataset.values,
+        isTruncated: state.dataset.isTruncated,
         compileSpec: state.compilation.compile,
         enableIncrementalDataUpdates:
             state.compilation.enableIncrementalDataUpdates,
@@ -253,7 +256,9 @@ export const VisualViewer = ({
             state.compilation.result?.parsed.boundSignals ?? NO_BOUND_SIGNALS,
         bindingsSettings:
             state.compilation.result?.parsed.bindingsSettings ??
-            DEFAULT_BINDINGS_SETTINGS
+            DEFAULT_BINDINGS_SETTINGS,
+        patchedDenebData:
+            state.compilation.result?.parsed.patchedDenebData ?? false
     }));
 
     // Hoisted from below the incremental-update effect so the effect's
@@ -518,6 +523,10 @@ export const VisualViewer = ({
         performIncrementalUpdate({
             view,
             values,
+            // A spec that defines `denebData` itself keeps its own value.
+            datasetFacts: patchedDenebData
+                ? { isTruncated, rowCount: values.length }
+                : undefined,
             onFailure: (reason, errorDetails) => {
                 logDebug(
                     `VisualViewer: Incremental update failed (${reason}), triggering re-compile`,
@@ -580,6 +589,8 @@ export const VisualViewer = ({
         });
     }, [
         values,
+        isTruncated,
+        patchedDenebData,
         viewReady,
         isActive,
         enableIncrementalDataUpdates,
