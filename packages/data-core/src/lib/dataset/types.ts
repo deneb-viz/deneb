@@ -30,7 +30,9 @@ export type TabularDatasetInput = {
     values: VegaDatum[];
     /**
      * True when the host has more rows than `values` holds. A host that
-     * always supplies every row can leave it out.
+     * always supplies every row can leave it out. It describes `values`, so
+     * supply it with the array it describes: a change of flag reaches a view
+     * only when `values` is a new array.
      */
     isTruncated?: boolean;
 };

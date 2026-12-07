@@ -31,4 +31,9 @@ describe('dataset facts wiring', () => {
     it('gives the facts to an update in place only when Deneb owns the signal', () => {
         expect(viewerSource).toMatch(/datasetFacts: patchedDenebData/);
     });
+
+    it('counts the rows from the values the view is given', () => {
+        expect(embedSource).toMatch(/rowCount: values\.length/);
+        expect(viewerSource).toMatch(/rowCount: values\.length/);
+    });
 });

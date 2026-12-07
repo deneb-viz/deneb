@@ -147,8 +147,8 @@ pass it on to the spec.
   45000, `isTruncated` stays false.
 - AE8. **Covers R4.** A spec that defines its own `denebData` signal reads its
   own value.
-- AE9. **Covers R5.** The web sample with 200 rows: `rowCount` 200,
-  `isTruncated` false.
+- AE9. **Covers R5.** The web sample, which supplies 9 rows and no flag:
+  `rowCount` 9, `isTruncated` false.
 - AE10. **Covers R7, R8.** A filter leaves no rows: `rowCount` 0, `isTruncated`
   false.
 
