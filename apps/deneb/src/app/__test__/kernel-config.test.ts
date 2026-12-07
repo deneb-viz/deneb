@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // The editor package is mocked so this characterisation loads the visual's
 // composition without pulling Monaco into the test process. Every symbol
@@ -54,6 +56,20 @@ describe("KERNEL_CONFIG (the visual's kernel composition)", () => {
         expect(KERNEL_CONFIG.featureFlags).toEqual({
             dataDrilldown: FEATURES.data_drilldown
         });
+    });
+
+    it('supplies the row limit that capabilities declare for one request', () => {
+        const capabilities = JSON.parse(
+            readFileSync(
+                join(__dirname, '..', '..', '..', 'capabilities.json'),
+                'utf8'
+            )
+        );
+        const declaredLimit =
+            capabilities.dataViewMappings[0].categorical.categories
+                .dataReductionAlgorithm.window.count;
+        expect(declaredLimit).toBeGreaterThan(0);
+        expect(KERNEL_CONFIG.datasetRowLimit).toBe(declaredLimit);
     });
 
     it('contributes exactly the editor-preferences slice sync', () => {

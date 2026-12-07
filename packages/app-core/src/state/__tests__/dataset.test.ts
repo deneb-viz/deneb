@@ -38,8 +38,45 @@ describe('dataset slice', () => {
         expect(getState().dataset).toEqual({
             fields: {},
             values: [],
+            exceedsRowLimit: false,
             isTruncated: false
         });
+    });
+
+    it('stores whether the rows exceed the row limit in the same write as the rows', () => {
+        const { getState } = makeSliceHarness();
+        getState().updateDataset({
+            dataset: {
+                fields: ['a'],
+                values: [{ a: 1 }, { a: 2 }],
+                exceedsRowLimit: true
+            }
+        });
+        expect(getState().dataset.values).toEqual([{ a: 1 }, { a: 2 }]);
+        expect(getState().dataset.exceedsRowLimit).toBe(true);
+    });
+
+    it('treats a dataset from a host that names no row limit as within it', () => {
+        const { getState } = makeSliceHarness();
+        getState().updateDataset({
+            dataset: { fields: ['a'], values: [{ a: 1 }] }
+        });
+        expect(getState().dataset.exceedsRowLimit).toBe(false);
+    });
+
+    it('clears the row limit flag when a dataset within the limit follows one over it', () => {
+        const { getState } = makeSliceHarness();
+        getState().updateDataset({
+            dataset: {
+                fields: ['a'],
+                values: [{ a: 1 }],
+                exceedsRowLimit: true
+            }
+        });
+        getState().updateDataset({
+            dataset: { fields: ['a'], values: [{ a: 1 }] }
+        });
+        expect(getState().dataset.exceedsRowLimit).toBe(false);
     });
 
     it('stores the truncation flag in the same write as the rows', () => {

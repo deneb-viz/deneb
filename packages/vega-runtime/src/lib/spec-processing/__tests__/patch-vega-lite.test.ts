@@ -523,7 +523,13 @@ describe('patchVegaLiteSpec: denebData', () => {
         );
         expect(param).toEqual({
             name: 'denebData',
-            value: { dataset: { isTruncated: false, rowCount: 0 } }
+            value: {
+                dataset: {
+                    exceedsRowLimit: false,
+                    isTruncated: false,
+                    rowCount: 0
+                }
+            }
         });
     });
 

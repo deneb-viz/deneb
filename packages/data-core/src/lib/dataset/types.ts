@@ -8,6 +8,11 @@ export type TabularDataset = {
     fields: DatasetFields;
     values: VegaDatum[];
     /**
+     * True when `values` holds more rows than the host supplies in one
+     * request.
+     */
+    exceedsRowLimit: boolean;
+    /**
      * True when the host has more rows than `values` holds.
      */
     isTruncated: boolean;
@@ -28,6 +33,13 @@ export type TabularDataset = {
 export type TabularDatasetInput = {
     fields: DatasetFieldsInput;
     values: VegaDatum[];
+    /**
+     * True when `values` holds more rows than the host supplies in one
+     * request. A host with no such limit can leave it out. Like
+     * `isTruncated`, it describes `values` and reaches a view only with a
+     * new array.
+     */
+    exceedsRowLimit?: boolean;
     /**
      * True when the host has more rows than `values` holds. A host that
      * always supplies every row can leave it out. It describes `values`, so

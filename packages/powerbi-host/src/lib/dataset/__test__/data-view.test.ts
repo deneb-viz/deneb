@@ -10,7 +10,11 @@ vi.mock('@deneb-viz/utils/logging', () => ({
 }));
 vi.mock('powerbi-visuals-api', () => ({}));
 
-import { isDataViewTruncated, resolveDatasetUpdateAction } from '../data-view';
+import {
+    doesRowCountExceedLimit,
+    isDataViewTruncated,
+    resolveDatasetUpdateAction
+} from '../data-view';
 
 /**
  * `resolveDatasetUpdateAction` is the pure decision function behind
@@ -198,5 +202,19 @@ describe('isDataViewTruncated', () => {
 
     it('is false when there is no data view metadata', () => {
         expect(isDataViewTruncated(undefined)).toBe(false);
+    });
+});
+
+describe('doesRowCountExceedLimit', () => {
+    it('is false for a dataset that fills the limit exactly', () => {
+        expect(doesRowCountExceedLimit(30000, 30000)).toBe(false);
+    });
+
+    it('is true for one row more than the limit', () => {
+        expect(doesRowCountExceedLimit(30001, 30000)).toBe(true);
+    });
+
+    it('is false for an empty dataset', () => {
+        expect(doesRowCountExceedLimit(0, 30000)).toBe(false);
     });
 });

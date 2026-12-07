@@ -77,6 +77,7 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
 
     const {
         compilation,
+        exceedsRowLimit,
         generateRenderId,
         isTruncated,
         logError,
@@ -85,6 +86,7 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
         values
     } = useDenebState((state) => ({
         compilation: state.compilation.result,
+        exceedsRowLimit: state.dataset.exceedsRowLimit,
         generateRenderId: state.interface.generateRenderId,
         isTruncated: state.dataset.isTruncated,
         logError: state.compilation.logError,
@@ -227,10 +229,11 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
 
         // The facts are set where the rows are patched in, so a new view
         // never starts with rows from one delivery and facts from another.
-        // Like `values`, `isTruncated` is read here and is not a dependency
+        // Like `values`, the two flags are read here and are not dependencies
         // of this memo. A spec that defines `denebData` itself keeps its own.
         const patchedSpec = compilation.parsed.patchedDenebData
             ? patchSpecWithDenebData(specWithData, {
+                  exceedsRowLimit,
                   isTruncated,
                   rowCount: values.length
               })

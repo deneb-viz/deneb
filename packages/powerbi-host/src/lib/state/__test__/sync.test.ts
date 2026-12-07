@@ -19,12 +19,14 @@ import type { getDenebState } from '@deneb-viz/app-core';
 const mockProjectSlice = { name: 'project-slice' };
 const mockVisualRenderSlice = { name: 'visualRender-slice' };
 const mockCompilationSlice = { name: 'compilation-slice' };
+const mockUpdateDataset = vi.fn();
 
 vi.mock('@deneb-viz/app-core', () => ({
     getDenebState: vi.fn(() => ({
         project: mockProjectSlice,
         visualRender: mockVisualRenderSlice,
-        compilation: mockCompilationSlice
+        compilation: mockCompilationSlice,
+        updateDataset: mockUpdateDataset
     }))
 }));
 
@@ -146,6 +148,75 @@ describe('initializeStoreSynchronization', () => {
 
         expect(createSliceSync).not.toHaveBeenCalled();
         expect(useDenebVisualState.subscribe).not.toHaveBeenCalled();
+    });
+});
+
+describe('dataset sync', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    /**
+     * Starts the sync, puts a dataset of the given size in the visual store
+     * and reports a new dataset version, as the store does after
+     * `setDataset`. Returns the dataset handed to the viewer.
+     */
+    const syncDataset = (
+        dataset: { rowCount: number; isTruncated?: boolean },
+        datasetRowLimit?: number
+    ) => {
+        initializeStoreSynchronization([], datasetRowLimit);
+        // The dataset subscription is the first one the sync registers.
+        const onVersionChange = vi.mocked(useDenebVisualState.subscribe).mock
+            .calls[0][1] as unknown as (version: number) => void;
+        const values = Array.from({ length: dataset.rowCount }, () => ({}));
+        vi.mocked(useDenebVisualState.getState).mockReturnValueOnce({
+            dataset: {
+                version: 1,
+                fields: {},
+                values,
+                isTruncated: dataset.isTruncated ?? false
+            }
+        } as never);
+        onVersionChange(1);
+        expect(mockUpdateDataset).toHaveBeenCalledTimes(1);
+        return {
+            values,
+            synced: mockUpdateDataset.mock.calls[0][0].dataset
+        };
+    };
+
+    it('hands the rows and the truncation flag to the viewer together', () => {
+        const { values, synced } = syncDataset(
+            { rowCount: 3, isTruncated: true },
+            30000
+        );
+        expect(synced.values).toBe(values);
+        expect(synced.isTruncated).toBe(true);
+    });
+
+    it('marks a dataset that holds more rows than the row limit', () => {
+        const { synced } = syncDataset({ rowCount: 30001 }, 30000);
+        expect(synced.exceedsRowLimit).toBe(true);
+    });
+
+    it('does not mark a dataset that fills the row limit exactly', () => {
+        const { synced } = syncDataset({ rowCount: 30000 }, 30000);
+        expect(synced.exceedsRowLimit).toBe(false);
+    });
+
+    it('marks a truncated dataset that was loaded past the row limit', () => {
+        const { synced } = syncDataset(
+            { rowCount: 40000, isTruncated: true },
+            30000
+        );
+        expect(synced.exceedsRowLimit).toBe(true);
+        expect(synced.isTruncated).toBe(true);
+    });
+
+    it('never marks a dataset when no row limit is given', () => {
+        const { synced } = syncDataset({ rowCount: 100000 });
+        expect(synced.exceedsRowLimit).toBe(false);
     });
 });
 

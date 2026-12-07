@@ -3,6 +3,12 @@
  * the spec.
  */
 export interface DenebDatasetFacts {
+    /**
+     * True when the host delivered more rows than it supplies in one request.
+     * The rows past that limit arrive only because more were asked for, so a
+     * host that does not wait for them, such as an export, can show fewer.
+     */
+    exceedsRowLimit: boolean;
     /** True when the host has more rows for this dataset than it delivered. */
     isTruncated: boolean;
     /** The number of rows the host delivered. */
@@ -31,6 +37,7 @@ export const SIGNAL_DENEB_DATA = 'denebData';
  * are replaced when a view is given its rows.
  */
 const DEFAULT_DENEB_DATASET_FACTS: Readonly<DenebDatasetFacts> = {
+    exceedsRowLimit: false,
     isTruncated: false,
     rowCount: 0
 };
@@ -42,7 +49,11 @@ const DEFAULT_DENEB_DATASET_FACTS: Readonly<DenebDatasetFacts> = {
 export const getDenebDataSignalValue = (
     facts: DenebDatasetFacts
 ): DenebDataSignal => ({
-    dataset: { isTruncated: facts.isTruncated, rowCount: facts.rowCount }
+    dataset: {
+        exceedsRowLimit: facts.exceedsRowLimit,
+        isTruncated: facts.isTruncated,
+        rowCount: facts.rowCount
+    }
 });
 
 /**

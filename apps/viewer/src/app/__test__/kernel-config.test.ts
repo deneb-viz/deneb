@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { ViewerSettingsModel } from '../viewer-settings';
 import { KERNEL_CONFIG } from '../kernel-config';
@@ -36,6 +38,20 @@ describe("KERNEL_CONFIG (the visual's kernel composition)", () => {
         expect(KERNEL_CONFIG.featureFlags).toEqual({
             dataDrilldown: FEATURES.data_drilldown
         });
+    });
+
+    it('supplies the row limit that capabilities declare for one request', () => {
+        const capabilities = JSON.parse(
+            readFileSync(
+                join(__dirname, '..', '..', '..', 'capabilities.json'),
+                'utf8'
+            )
+        );
+        const declaredLimit =
+            capabilities.dataViewMappings[0].categorical.categories
+                .dataReductionAlgorithm.window.count;
+        expect(declaredLimit).toBeGreaterThan(0);
+        expect(KERNEL_CONFIG.datasetRowLimit).toBe(declaredLimit);
     });
 
     it('contributes no editor slice sync and no state-install hook', () => {

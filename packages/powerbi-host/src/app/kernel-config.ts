@@ -56,6 +56,13 @@ export type VisualKernelConfig = {
     translations?: Translations;
     /** Feature flags threaded into dataset processing. */
     featureFlags: HostFeatureFlags;
+    /**
+     * The most rows Power BI supplies to the visual in one request: the
+     * window size of the data view mapping in the app's capabilities. It is
+     * fixed when the app is built. A dataset that holds more is reported to
+     * specs as exceeding the row limit.
+     */
+    datasetRowLimit: number;
     /** App-contributed slice-sync definitions, registered after the generic ones. */
     syncSlices?: SliceSyncDefinition[];
     /**

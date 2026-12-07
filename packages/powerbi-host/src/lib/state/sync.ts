@@ -6,6 +6,7 @@ import { PROJECT_SYNC_MAPPINGS } from './project-sync-mappings';
 import { COMPILATION_SYNC_MAPPINGS } from './compilation-sync-mappings';
 import { createSliceSync } from './create-slice-sync';
 import { persistProjectProperties } from '../persistence';
+import { doesRowCountExceedLimit } from '../dataset/data-view';
 import { VISUAL_RENDER_SYNC_MAPPINGS } from './visual-render-sync-mappings';
 import { defineSliceSync, type SliceSyncDefinition } from './sync-types';
 
@@ -15,10 +16,13 @@ import { defineSliceSync, type SliceSyncDefinition } from './sync-types';
  *
  * @param contributedSliceSyncs App-contributed slice-sync definitions (e.g. editor preferences),
  * registered after the generic slice syncs below.
+ * @param datasetRowLimit The most rows Power BI supplies in one request. A dataset that holds more
+ * is marked as exceeding the row limit when it is handed to the viewer. With no limit, none is marked.
  * @returns A cleanup function to unsubscribe all listeners (call on visual destruction if needed).
  */
 export const initializeStoreSynchronization = (
-    contributedSliceSyncs: SliceSyncDefinition[] = []
+    contributedSliceSyncs: SliceSyncDefinition[] = [],
+    datasetRowLimit: number = Number.POSITIVE_INFINITY
 ): (() => void) => {
     logDebug('[StoreSynchronization] Initializing store subscriptions...');
 
@@ -30,7 +34,7 @@ export const initializeStoreSynchronization = (
     assertDistinctSliceSyncTargets(sliceSyncDefinitions);
 
     const unsubscribers: (() => void)[] = [
-        subscribeDataset(),
+        subscribeDataset(datasetRowLimit),
         subscribeEmbedViewport(),
         syncSlicesWithVisualSettings(sliceSyncDefinitions)
     ];
@@ -44,8 +48,12 @@ export const initializeStoreSynchronization = (
 /**
  * Subscribe to dataset changes in the visual store and sync to the app-core store.
  * Only syncs when the dataset version increments.
+ *
+ * Whether the dataset exceeds the row limit is worked out here, from the
+ * rows being handed over, so it always agrees with the row count the viewer
+ * reports. The visual store does not hold it.
  */
-const subscribeDataset = (): (() => void) => {
+const subscribeDataset = (datasetRowLimit: number): (() => void) => {
     return useDenebVisualState.subscribe(
         (state) => state.dataset.version,
         (version) => {
@@ -62,6 +70,10 @@ const subscribeDataset = (): (() => void) => {
                 dataset: {
                     fields,
                     values,
+                    exceedsRowLimit: doesRowCountExceedLimit(
+                        values.length,
+                        datasetRowLimit
+                    ),
                     isTruncated
                 }
             });

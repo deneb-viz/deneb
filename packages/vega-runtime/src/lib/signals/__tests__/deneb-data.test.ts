@@ -11,15 +11,37 @@ import { DATASET_DEFAULT_NAME } from '../../spec-processing/patch-data';
 describe('getDenebDataSignalValue', () => {
     it('keys the facts by the name of the dataset Deneb supplies', () => {
         const value = getDenebDataSignalValue({
+            exceedsRowLimit: false,
             isTruncated: true,
             rowCount: 30000
         });
         expect(Object.keys(value)).toEqual([DATASET_DEFAULT_NAME]);
-        expect(value.dataset).toEqual({ isTruncated: true, rowCount: 30000 });
+        expect(value.dataset).toEqual({
+            exceedsRowLimit: false,
+            isTruncated: true,
+            rowCount: 30000
+        });
+    });
+
+    it('carries whether the dataset holds more rows than the row limit', () => {
+        const value = getDenebDataSignalValue({
+            exceedsRowLimit: true,
+            isTruncated: false,
+            rowCount: 45000
+        });
+        expect(value.dataset).toEqual({
+            exceedsRowLimit: true,
+            isTruncated: false,
+            rowCount: 45000
+        });
     });
 
     it('copies the facts, so a later change to the input does not reach the signal', () => {
-        const facts = { isTruncated: false, rowCount: 5 };
+        const facts = {
+            exceedsRowLimit: false,
+            isTruncated: false,
+            rowCount: 5
+        };
         const value = getDenebDataSignalValue(facts);
         facts.rowCount = 6;
         expect(value.dataset.rowCount).toBe(5);
@@ -34,14 +56,20 @@ describe('getDenebDataSignal', () => {
 
     it('describes an empty, complete dataset when given no facts', () => {
         expect(getDenebDataSignal().value).toEqual({
-            dataset: { isTruncated: false, rowCount: 0 }
+            dataset: { exceedsRowLimit: false, isTruncated: false, rowCount: 0 }
         });
     });
 
     it('carries the facts it is given', () => {
         expect(
-            getDenebDataSignal({ isTruncated: true, rowCount: 12 }).value
-        ).toEqual({ dataset: { isTruncated: true, rowCount: 12 } });
+            getDenebDataSignal({
+                exceedsRowLimit: false,
+                isTruncated: true,
+                rowCount: 12
+            }).value
+        ).toEqual({
+            dataset: { exceedsRowLimit: false, isTruncated: true, rowCount: 12 }
+        });
     });
 });
 
@@ -121,13 +149,20 @@ describe('patchSpecWithDenebData', () => {
             signals: [{ name: 'denebData', value: 'mine', description: 'kept' }]
         };
         const patched = patchSpecWithDenebData(spec, {
+            exceedsRowLimit: false,
             isTruncated: false,
             rowCount: 3
         });
         expect(patched.signals).toEqual([
             {
                 name: 'denebData',
-                value: { dataset: { isTruncated: false, rowCount: 3 } },
+                value: {
+                    dataset: {
+                        exceedsRowLimit: false,
+                        isTruncated: false,
+                        rowCount: 3
+                    }
+                },
                 description: 'kept'
             }
         ]);
@@ -138,6 +173,7 @@ describe('patchSpecWithDenebData', () => {
             signals: [{ name: 'other', value: 1 }, getDenebDataSignal()]
         };
         const patched = patchSpecWithDenebData(spec, {
+            exceedsRowLimit: false,
             isTruncated: true,
             rowCount: 30000
         });
@@ -145,25 +181,38 @@ describe('patchSpecWithDenebData', () => {
             { name: 'other', value: 1 },
             {
                 name: 'denebData',
-                value: { dataset: { isTruncated: true, rowCount: 30000 } }
+                value: {
+                    dataset: {
+                        exceedsRowLimit: false,
+                        isTruncated: true,
+                        rowCount: 30000
+                    }
+                }
             }
         ]);
         expect(patched).not.toBe(spec);
         expect(spec.signals[1].value).toEqual({
-            dataset: { isTruncated: false, rowCount: 0 }
+            dataset: { exceedsRowLimit: false, isTruncated: false, rowCount: 0 }
         });
     });
 
     it('replaces the value of the param in a Vega-Lite spec', () => {
         const spec = { params: [getDenebDataSignal()], mark: 'bar' };
         const patched = patchSpecWithDenebData(spec, {
+            exceedsRowLimit: false,
             isTruncated: false,
             rowCount: 7
         });
         expect(patched.params).toEqual([
             {
                 name: 'denebData',
-                value: { dataset: { isTruncated: false, rowCount: 7 } }
+                value: {
+                    dataset: {
+                        exceedsRowLimit: false,
+                        isTruncated: false,
+                        rowCount: 7
+                    }
+                }
             }
         ]);
         expect(patched.mark).toBe('bar');
@@ -174,14 +223,22 @@ describe('patchSpecWithDenebData', () => {
             layer: [{ params: [{ name: 'denebData', value: 3 }] }]
         };
         expect(
-            patchSpecWithDenebData(spec, { isTruncated: true, rowCount: 1 })
+            patchSpecWithDenebData(spec, {
+                exceedsRowLimit: false,
+                isTruncated: true,
+                rowCount: 1
+            })
         ).toBe(spec);
     });
 
     it('returns the input when the spec has no denebData entry', () => {
         const spec = { signals: [{ name: 'other', value: 1 }] };
         expect(
-            patchSpecWithDenebData(spec, { isTruncated: true, rowCount: 1 })
+            patchSpecWithDenebData(spec, {
+                exceedsRowLimit: false,
+                isTruncated: true,
+                rowCount: 1
+            })
         ).toBe(spec);
     });
 });

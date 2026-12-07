@@ -350,7 +350,10 @@ export class VisualKernel implements IVisual {
             useDenebVisualState.setState({
                 settings: { ...getVisualFormattingModel() }
             });
-            initializeStoreSynchronization(config.syncSlices ?? []);
+            initializeStoreSynchronization(
+                config.syncSlices ?? [],
+                config.datasetRowLimit
+            );
             this.#applicationWrapper = document.createElement('div');
             this.#applicationWrapper.id = 'deneb-application-wrapper';
             element.appendChild(this.#applicationWrapper);

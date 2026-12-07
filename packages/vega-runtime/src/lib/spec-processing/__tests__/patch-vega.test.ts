@@ -522,7 +522,13 @@ describe('patchVegaSpec: denebData', () => {
         );
         expect(signal).toEqual({
             name: 'denebData',
-            value: { dataset: { isTruncated: false, rowCount: 0 } }
+            value: {
+                dataset: {
+                    exceedsRowLimit: false,
+                    isTruncated: false,
+                    rowCount: 0
+                }
+            }
         });
     });
 
@@ -551,6 +557,7 @@ describe('patchVegaSpec: denebData', () => {
             ]
         };
         const patched = patchSpecWithDenebData(patchVegaSpec(spec), {
+            exceedsRowLimit: false,
             isTruncated: false,
             rowCount: 500
         });
@@ -559,7 +566,11 @@ describe('patchVegaSpec: denebData', () => {
             await view.runAsync();
             expect(view.data('dataset')).toHaveLength(10);
             expect(view.signal(SIGNAL_DENEB_DATA)).toEqual({
-                dataset: { isTruncated: false, rowCount: 500 }
+                dataset: {
+                    exceedsRowLimit: false,
+                    isTruncated: false,
+                    rowCount: 500
+                }
             });
         } finally {
             view.finalize();

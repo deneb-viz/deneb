@@ -27,6 +27,19 @@ export const isDataViewTruncated = (
 ): boolean => Boolean(metadata?.segment);
 
 /**
+ * Whether a dataset holds more rows than Power BI supplies in one request
+ * (the window size the visual's capabilities declare). Rows past that limit
+ * arrive only because the visual asked for more. A host that does not wait
+ * for those requests, such as an export to PDF or PowerPoint, can show fewer.
+ * A dataset that fills the limit exactly took one request and does not
+ * exceed it.
+ */
+export const doesRowCountExceedLimit = (
+    rowCount: number,
+    rowLimit: number
+): boolean => rowCount > rowLimit;
+
+/**
  * Process the data view values to determine if any of them have a highlights array.
  */
 export const doesDataViewHaveHighlights = (
