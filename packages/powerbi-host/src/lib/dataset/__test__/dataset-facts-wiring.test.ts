@@ -15,7 +15,9 @@ describe('truncation flag wiring', () => {
     const syncSource = readSource('lib', 'state', 'sync.ts');
 
     it('works the flag out from the incoming data view', () => {
-        expect(kernelSource).toMatch(/isDataViewTruncated\(/);
+        expect(kernelSource).toMatch(
+            /const isTruncated = isDataViewTruncated\(\s*options\?\.dataViews\?\.\[0\]\?\.metadata\s*\)/
+        );
     });
 
     it('stores the flag in both calls that store rows', () => {

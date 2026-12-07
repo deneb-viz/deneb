@@ -146,7 +146,10 @@ type DatasetUpdateContext = {
     isInitialSegment: boolean;
     /**
      * Whether the host has more rows than the incoming data view holds.
-     * The handlers that store rows store this with them.
+     * The handlers that store rows store this with them. It is read from
+     * the data view and not from what mapping produced: if mapping fails
+     * and no rows are stored, it still says that the host has rows the
+     * visual does not.
      */
     isTruncated: boolean;
     setDataset: ReturnType<typeof getDenebVisualState>['dataset']['setDataset'];
@@ -792,8 +795,9 @@ export class VisualKernel implements IVisual {
             isFetchingAdditional: false,
             rowsLoaded
         });
-        // The host declined while still reporting more rows, so
-        // `isTruncated` is true here.
+        // Fetching more is only attempted for a data view that Power BI
+        // marks as partial, so `isTruncated` is true here: the host has
+        // declined while it still holds more rows.
         setDataset({
             ...getMappedDataset(categorical, locale, this.#hostFeatureFlags),
             isTruncated

@@ -495,6 +495,24 @@ describe('scenario: the dataset records whether the host has more rows', () => {
         expect(driver.dataset.state.isTruncated).toBe(false);
     });
 
+    it('a data view marked as partial stays truncated when mapping produces no rows', async () => {
+        const driver = await createDriver({
+            dataLimitOverride: false,
+            mapDataset: () => ({ values: [], rowsLoaded: 0 })
+        });
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30000),
+                    segment: true
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        expect(driver.dataset.state.values).toEqual([]);
+        expect(driver.dataset.state.isTruncated).toBe(true);
+    });
+
     it('a partial re-delivery that is set aside leaves the flag as it was', async () => {
         const fullyLoadedValues = Array.from({ length: 45000 }, (_, i) => ({
             __row: i
