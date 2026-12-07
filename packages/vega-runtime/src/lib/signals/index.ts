@@ -1,6 +1,6 @@
 /**
  * Signal management for Deneb visualizations.
- * Provides container dimension signals and legacy signal migration.
+ * Provides the container and dataset signals, and legacy signal migration.
  */
 
 export {
@@ -16,6 +16,17 @@ export {
     type DenebContainerSignalOptions,
     type PatchedDimensions
 } from './deneb-container';
+
+export {
+    definesDenebData,
+    getDenebDataSignal,
+    getDenebDataSignalValue,
+    patchSpecWithDenebData,
+    DEFAULT_DENEB_DATASET_FACTS,
+    SIGNAL_DENEB_DATA,
+    type DenebDataSignal,
+    type DenebDatasetFacts
+} from './deneb-data';
 
 export {
     replaceLegacySignalReferences,
