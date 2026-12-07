@@ -32,7 +32,13 @@ const makeFakeView = (originalError?: (err: Error) => void) => {
         data: vi.fn(),
         signal: vi.fn(),
         runAsync: vi.fn((_encode?: string, prerun?: () => void) => {
-            prerun?.();
+            // Vega reports a throw from the callback it runs as a run starts
+            // through `view.error`, and carries on with the run.
+            try {
+                prerun?.();
+            } catch (error) {
+                view.error?.(error as Error);
+            }
             let resolve!: (value?: unknown) => void;
             let reject!: (reason?: unknown) => void;
             const promise = new Promise<unknown>((res, rej) => {
@@ -105,6 +111,39 @@ describe('performIncrementalUpdate — dataset facts', () => {
         await flush();
     });
 
+    it('writes the values and the facts only as the run starts, not when the update is requested', () => {
+        let startRun: (() => void) | undefined;
+        const view = {
+            error: undefined,
+            data: vi.fn(),
+            signal: vi.fn(),
+            // A run queued behind another one: the callback given for the
+            // start of the run is held until the test calls it.
+            runAsync: vi.fn((_encode?: string, prerun?: () => void) => {
+                startRun = prerun;
+                return new Promise<unknown>(() => {});
+            })
+        };
+
+        performIncrementalUpdate({
+            view: asView(view),
+            values: [{ a: 1 }],
+            datasetFacts: { isTruncated: false, rowCount: 1 },
+            onFailure: vi.fn(),
+            onSuccess: vi.fn()
+        });
+
+        expect(view.data).not.toHaveBeenCalled();
+        expect(view.signal).not.toHaveBeenCalled();
+
+        startRun?.();
+
+        expect(view.data).toHaveBeenCalledWith('dataset', [{ a: 1 }]);
+        expect(view.signal).toHaveBeenCalledWith('denebData', {
+            dataset: { isTruncated: false, rowCount: 1 }
+        });
+    });
+
     it('writes no signal when it is given no facts', async () => {
         const { view, deferreds } = makeFakeView();
 
@@ -123,7 +162,7 @@ describe('performIncrementalUpdate — dataset facts', () => {
     });
 
     it('reports a failure, so the caller re-compiles, when the signal cannot be written', async () => {
-        const { view } = makeFakeView();
+        const { view, deferreds } = makeFakeView();
         view.signal.mockImplementation(() => {
             throw new Error('Unrecognized signal name: "denebData"');
         });
@@ -137,9 +176,13 @@ describe('performIncrementalUpdate — dataset facts', () => {
             onFailure,
             onSuccess
         });
+        deferreds[0].resolve(view);
         await flush();
 
         expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure.mock.calls[0][0]).toBe(
+            'internal Vega error during update'
+        );
         expect(onSuccess).not.toHaveBeenCalled();
     });
 });
@@ -250,7 +293,7 @@ describe('performIncrementalUpdate — failure fallbacks', () => {
         expect(view.error).toBe(trueOriginal);
     });
 
-    it('falls back synchronously when view.data throws and releases the in-flight lock', async () => {
+    it('falls back when the values cannot be written as the run starts, and releases the in-flight lock', async () => {
         const trueOriginal = vi.fn();
         const { view, deferreds } = makeFakeView(trueOriginal);
         view.data = vi.fn(() => {
@@ -265,12 +308,18 @@ describe('performIncrementalUpdate — failure fallbacks', () => {
             onSuccess: vi.fn()
         });
 
+        // The throw is reported through `view.error`, and the failure is
+        // acted on when the run settles.
+        expect(onFailure).not.toHaveBeenCalled();
+        deferreds[0].resolve(view);
+        await flush();
+
         expect(onFailure).toHaveBeenCalledWith(
-            'exception during update',
+            'internal Vega error during update',
             'data boom'
         );
+        expect(trueOriginal).toHaveBeenCalledTimes(1);
         expect(view.error).toBe(trueOriginal);
-        expect(view.runAsync).not.toHaveBeenCalled();
 
         // The in-flight lock must have been released so a subsequent update on
         // the same view is NOT wrongly treated as an overlap.
@@ -282,11 +331,28 @@ describe('performIncrementalUpdate — failure fallbacks', () => {
             onFailure: vi.fn(),
             onSuccess: onSuccess2
         });
-        expect(view.runAsync).toHaveBeenCalledTimes(1);
+        expect(view.runAsync).toHaveBeenCalledTimes(2);
 
-        deferreds[0].resolve(view);
+        deferreds[1].resolve(view);
         await flush();
         expect(onSuccess2).toHaveBeenCalledTimes(1);
+    });
+
+    it('falls back synchronously when the values cannot be copied, and never requests a run', () => {
+        const { view } = makeFakeView();
+        const onFailure = vi.fn();
+
+        performIncrementalUpdate({
+            view: asView(view),
+            // A function cannot be cloned, so copying the values throws.
+            values: [{ a: () => 1 }],
+            onFailure,
+            onSuccess: vi.fn()
+        });
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure.mock.calls[0][0]).toBe('exception during update');
+        expect(view.runAsync).not.toHaveBeenCalled();
     });
 });
 

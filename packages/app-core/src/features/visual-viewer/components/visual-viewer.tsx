@@ -476,6 +476,8 @@ export const VisualViewer = ({
             logDebug(
                 'VisualViewer: Spec uses inline data (no dataset binding) - ignoring data change'
             );
+            // The `denebData` facts stay as they were at the last embed: a
+            // view with no `dataset` draws no host rows for them to describe.
             return;
         }
 

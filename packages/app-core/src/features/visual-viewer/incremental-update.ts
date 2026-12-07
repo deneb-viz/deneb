@@ -175,18 +175,20 @@ export const performIncrementalUpdate = ({
         const valuesCopy = structuredClone(values);
 
         /**
-         * Single-stage data replacement: Replace data directly and run the view. If an error occurs during dataflow
-         * evaluation, we detect it via the error handler override and call the failure callback.
-         */
-        view.data(DATASET_DEFAULT_NAME, valuesCopy);
-        /**
-         * The facts are set as the run that applies the values starts, so no
-         * frame is drawn with new rows and old facts. A signal set while a
-         * run is paused on an asynchronous operator can be missed by that
-         * run, which is why Vega's own bindings write at this point too.
+         * Single-stage data replacement: replace the data and run the view. If
+         * an error occurs during dataflow evaluation, we detect it via the
+         * error handler override and call the failure callback.
+         *
+         * The values and the facts are both written as the run starts, so they
+         * change at one point and no frame is drawn with new rows and old
+         * facts. Anything written before the run is requested can be picked up
+         * by an earlier run that is still waiting on an asynchronous operator,
+         * and a signal set during such a wait can be missed by that run. This
+         * is where Vega's own bindings write too.
          */
         (view.runAsync as RunAsyncWithPrerun)
             .call(view, undefined, () => {
+                view.data(DATASET_DEFAULT_NAME, valuesCopy);
                 if (datasetFacts) {
                     view.signal(
                         SIGNAL_DENEB_DATA,

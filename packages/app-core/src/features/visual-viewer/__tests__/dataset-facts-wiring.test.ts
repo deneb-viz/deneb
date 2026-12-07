@@ -14,13 +14,11 @@ describe('dataset facts wiring', () => {
     const embedSource = readSource('vega-embed.tsx');
     const viewerSource = readSource('visual-viewer.tsx');
 
-    it('sets the facts on a new view where the rows are patched in', () => {
-        expect(embedSource).toMatch(/patchSpecWithData\(/);
-        expect(embedSource).toMatch(/patchSpecWithDenebData\(/);
-    });
-
-    it('leaves a spec that defines denebData itself alone when embedding', () => {
-        expect(embedSource).toMatch(/compilation\.parsed\.patchedDenebData/);
+    it('sets the facts on a new view, on the spec that already has its rows, and only when Deneb owns the signal', () => {
+        expect(embedSource).toMatch(/const specWithData = patchSpecWithData\(/);
+        expect(embedSource).toMatch(
+            /compilation\.parsed\.patchedDenebData\s*\?\s*patchSpecWithDenebData\(specWithData,/
+        );
     });
 
     it('reads the truncation flag from the dataset the rows come from', () => {
