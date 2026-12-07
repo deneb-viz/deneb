@@ -1,7 +1,9 @@
 import type { Spec } from 'vega';
 import { mergician } from 'mergician';
 import {
+    definesDenebData,
     getDenebContainerSignalFromDimensions,
+    getDenebDataSignal,
     SIGNAL_DENEB_CONTAINER
 } from '../signals';
 import type { PatchVegaOptions } from './types';
@@ -18,8 +20,9 @@ const hasSignalNamed = (spec: Spec, name: string): boolean => {
  *
  * Patches applied:
  * 1. Adds denebContainer signal with container dimensions
- * 2. Sets responsive width/height if not specified (and no user-defined signal exists)
- * 3. Merges additional signals if provided
+ * 2. Adds denebData signal with the facts of an empty, complete dataset
+ * 3. Sets responsive width/height if not specified (and no user-defined signal exists)
+ * 4. Merges additional signals if provided
  *
  * Width and height are stamped as literal numbers rather than references to
  * `denebContainer`. Binding them to the signal gives them an update expression
@@ -54,6 +57,10 @@ export const patchVegaSpec = (
             ...(hasSignalNamed(spec, SIGNAL_DENEB_CONTAINER)
                 ? []
                 : [getDenebContainerSignalFromDimensions(containerDimensions)]),
+            // The facts start as those of an empty, complete dataset. The
+            // real ones are set when a view is given its rows. A spec that
+            // defines the signal keeps its own.
+            ...(definesDenebData(spec) ? [] : [getDenebDataSignal()]),
             ...additionalSignals
         ]
     };

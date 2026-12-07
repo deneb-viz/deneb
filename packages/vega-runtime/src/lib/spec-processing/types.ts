@@ -73,6 +73,12 @@ export interface ParsedSpec {
      * before the config is read.
      */
     bindingsSettings: Readonly<BindingsSettings>;
+    /**
+     * Whether Deneb added the `denebData` signal. False when the spec defines
+     * a top-level signal or param of that name: that one is the author's, and
+     * Deneb never writes to it. False when parsing fails.
+     */
+    patchedDenebData: boolean;
 }
 
 /**

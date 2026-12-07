@@ -8,6 +8,7 @@ import {
     patchVegaLiteResponsiveSizing
 } from './patch-vega-lite';
 import {
+    definesDenebData,
     replaceLegacySignalReferences,
     logLegacySignalWarning,
     NO_PATCHED_DIMENSIONS
@@ -87,7 +88,8 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
             warnings,
             patchedDimensions: NO_PATCHED_DIMENSIONS,
             boundSignals: [],
-            bindingsSettings: DEFAULT_BINDINGS_SETTINGS
+            bindingsSettings: DEFAULT_BINDINGS_SETTINGS,
+            patchedDenebData: false
         };
     }
 
@@ -100,7 +102,8 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
             warnings,
             patchedDimensions: NO_PATCHED_DIMENSIONS,
             boundSignals: [],
-            bindingsSettings: DEFAULT_BINDINGS_SETTINGS
+            bindingsSettings: DEFAULT_BINDINGS_SETTINGS,
+            patchedDenebData: false
         };
     }
 
@@ -135,6 +138,11 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
         provider === 'vega'
             ? { width: stamped('width'), height: stamped('height') }
             : NO_PATCHED_DIMENSIONS;
+
+    // The `denebData` signal is Deneb's when the spec did not define one. The
+    // patched spec has an entry of that name either way, so this is the only
+    // point where ownership can still be observed.
+    const patchedDenebData = !definesDenebData(extracted.spec as object);
 
     // Step 5: Merge config into spec for validation
     const specWithConfig = {
@@ -176,7 +184,8 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
             warnings,
             patchedDimensions: NO_PATCHED_DIMENSIONS,
             boundSignals: [],
-            bindingsSettings: extracted.settings
+            bindingsSettings: extracted.settings,
+            patchedDenebData: false
         };
     }
 
@@ -188,7 +197,8 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
         warnings,
         patchedDimensions,
         boundSignals,
-        bindingsSettings: extracted.settings
+        bindingsSettings: extracted.settings,
+        patchedDenebData
     };
 };
 

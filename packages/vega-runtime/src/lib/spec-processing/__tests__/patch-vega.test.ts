@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { parse, View, type Spec } from 'vega';
 import { patchVegaSpec } from '../patch-vega';
-import { SIGNAL_DENEB_CONTAINER } from '../../signals';
-import type { Spec } from 'vega';
+import {
+    patchSpecWithDenebData,
+    SIGNAL_DENEB_CONTAINER,
+    SIGNAL_DENEB_DATA
+} from '../../signals';
 
 describe('patchVegaSpec', () => {
     it('should add denebContainer signal', () => {
@@ -125,7 +129,7 @@ describe('patchVegaSpec', () => {
 
         const patched = patchVegaSpec(spec);
 
-        expect(patched.signals).toHaveLength(3); // 2 custom + 1 denebContainer
+        expect(patched.signals).toHaveLength(4); // 2 custom + denebContainer + denebData
         expect(
             patched.signals?.find((s: any) => s.name === 'customSignal')
         ).toBeDefined();
@@ -152,7 +156,7 @@ describe('patchVegaSpec', () => {
 
         const patched = patchVegaSpec(spec, { additionalSignals });
 
-        expect(patched.signals).toHaveLength(3); // denebContainer + 2 additional
+        expect(patched.signals).toHaveLength(4); // denebContainer + denebData + 2 additional
         expect(
             patched.signals?.find((s: any) => s.name === 'zoomLevel')
         ).toBeDefined();
@@ -502,5 +506,60 @@ describe('patchVegaSpec Integration', () => {
         expect(patched.signals).toBeDefined();
         expect(patched.width).toBe(800);
         expect(patched.height).toBe(600);
+    });
+});
+
+describe('patchVegaSpec: denebData', () => {
+    const baseSpec: Spec = {
+        $schema: 'https://vega.github.io/schema/vega/v5.json',
+        marks: []
+    };
+
+    it('adds the denebData signal, describing an empty, complete dataset', () => {
+        const patched = patchVegaSpec(baseSpec);
+        const signal = patched.signals?.find(
+            (entry) => entry.name === SIGNAL_DENEB_DATA
+        );
+        expect(signal).toEqual({
+            name: 'denebData',
+            value: { dataset: { isTruncated: false, rowCount: 0 } }
+        });
+    });
+
+    it('keeps a denebData signal the spec defines and adds no second one', () => {
+        const patched = patchVegaSpec({
+            ...baseSpec,
+            signals: [{ name: 'denebData', value: 'mine' }]
+        });
+        const signals = patched.signals?.filter(
+            (entry) => entry.name === SIGNAL_DENEB_DATA
+        );
+        expect(signals).toEqual([{ name: 'denebData', value: 'mine' }]);
+    });
+
+    it('reports the delivered row count, not the count left after the spec filters the dataset', async () => {
+        const spec: Spec = {
+            ...baseSpec,
+            data: [
+                {
+                    name: 'dataset',
+                    values: Array.from({ length: 500 }, (_, index) => ({
+                        index
+                    })),
+                    transform: [{ type: 'filter', expr: 'datum.index < 10' }]
+                }
+            ]
+        };
+        const patched = patchSpecWithDenebData(patchVegaSpec(spec), {
+            isTruncated: false,
+            rowCount: 500
+        });
+        const view = new View(parse(patched), { renderer: 'none' });
+        await view.runAsync();
+        expect(view.data('dataset')).toHaveLength(10);
+        expect(view.signal(SIGNAL_DENEB_DATA)).toEqual({
+            dataset: { isTruncated: false, rowCount: 500 }
+        });
+        view.finalize();
     });
 });

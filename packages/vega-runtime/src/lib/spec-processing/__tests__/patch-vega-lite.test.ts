@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from 'vega-lite';
 import { patchVegaLiteSpec } from '../patch-vega-lite';
-import { SIGNAL_DENEB_CONTAINER } from '../../signals';
+import { SIGNAL_DENEB_CONTAINER, SIGNAL_DENEB_DATA } from '../../signals';
 import type { TopLevelSpec } from 'vega-lite';
 
 describe('patchVegaLiteSpec', () => {
@@ -266,7 +266,7 @@ describe('patchVegaLiteSpec', () => {
 
         const patched = patchVegaLiteSpec(spec);
 
-        expect(patched.params).toHaveLength(3); // 2 custom + 1 denebContainer
+        expect(patched.params).toHaveLength(4); // 2 custom + denebContainer + denebData
         expect(
             patched.params?.find((p: any) => p.name === 'customParam')
         ).toBeDefined();
@@ -295,7 +295,7 @@ describe('patchVegaLiteSpec', () => {
             additionalParams: additionalParams as any
         });
 
-        expect(patched.params).toHaveLength(3); // denebContainer + 2 additional
+        expect(patched.params).toHaveLength(4); // denebContainer + denebData + 2 additional
         expect(
             patched.params?.find((p: any) => p.name === 'brushSelection')
         ).toBeDefined();
@@ -506,5 +506,42 @@ describe('patchVegaLiteSpec denebContainer guard', () => {
             width: 42,
             height: 24
         });
+    });
+});
+
+describe('patchVegaLiteSpec: denebData', () => {
+    const baseSpec: TopLevelSpec = {
+        $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
+        data: { name: 'dataset' },
+        mark: 'bar'
+    };
+
+    it('adds the denebData param, describing an empty, complete dataset', () => {
+        const patched = patchVegaLiteSpec(baseSpec);
+        const param = patched.params?.find(
+            (entry) => entry.name === SIGNAL_DENEB_DATA
+        );
+        expect(param).toEqual({
+            name: 'denebData',
+            value: { dataset: { isTruncated: false, rowCount: 0 } }
+        });
+    });
+
+    it('keeps a denebData param the spec defines and adds no second one', () => {
+        const patched = patchVegaLiteSpec({
+            ...baseSpec,
+            params: [{ name: 'denebData', value: 'mine' }]
+        });
+        const params = patched.params?.filter(
+            (entry) => entry.name === SIGNAL_DENEB_DATA
+        );
+        expect(params).toEqual([{ name: 'denebData', value: 'mine' }]);
+    });
+
+    it('compiles to a top-level Vega signal', () => {
+        const compiled = compile(patchVegaLiteSpec(baseSpec)).spec;
+        expect(
+            compiled.signals?.some((entry) => entry.name === SIGNAL_DENEB_DATA)
+        ).toBe(true);
     });
 });

@@ -1021,3 +1021,63 @@ describe('parseSpec bindings settings', () => {
         expect(result.config).not.toHaveProperty('deneb');
     });
 });
+
+describe('parseSpec: denebData', () => {
+    const namedDenebData = (spec: unknown) =>
+        (
+            spec as { signals?: Array<{ name: string; value?: unknown }> }
+        ).signals?.filter((entry) => entry.name === 'denebData');
+
+    it('lets a Vega spec read denebData in an expression', () => {
+        const spec = `{
+            "$schema": "https://vega.github.io/schema/vega/v5.json",
+            "signals": [
+                { "name": "rows", "update": "denebData.dataset.rowCount" }
+            ],
+            "marks": []
+        }`;
+        const result = parseSpec({ spec, provider: 'vega' });
+        expect(result.status).toBe('valid');
+        expect(result.patchedDenebData).toBe(true);
+    });
+
+    it('lets a Vega-Lite spec read denebData in an expression', () => {
+        const spec = `{
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": { "name": "dataset" },
+            "mark": "bar",
+            "encoding": {
+                "opacity": {
+                    "condition": {
+                        "test": "denebData.dataset.isTruncated",
+                        "value": 0.5
+                    },
+                    "value": 1
+                }
+            }
+        }`;
+        const result = parseSpec({ spec, provider: 'vegaLite' });
+        expect(result.status).toBe('valid');
+        expect(result.patchedDenebData).toBe(true);
+    });
+
+    it('records that a spec with its own denebData signal keeps it', () => {
+        const spec = `{
+            "$schema": "https://vega.github.io/schema/vega/v5.json",
+            "signals": [{ "name": "denebData", "value": 1 }],
+            "marks": []
+        }`;
+        const result = parseSpec({ spec, provider: 'vega' });
+        expect(result.status).toBe('valid');
+        expect(result.patchedDenebData).toBe(false);
+        expect(namedDenebData(result.spec)).toEqual([
+            { name: 'denebData', value: 1 }
+        ]);
+    });
+
+    it('reports no denebData patch when the spec does not parse', () => {
+        const result = parseSpec({ spec: '{', provider: 'vega' });
+        expect(result.status).toBe('error');
+        expect(result.patchedDenebData).toBe(false);
+    });
+});

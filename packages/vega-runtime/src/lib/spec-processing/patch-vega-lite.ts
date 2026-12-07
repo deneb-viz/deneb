@@ -3,7 +3,9 @@ import type { TopLevelSpec } from 'vega-lite';
 import { normalize } from 'vega-lite';
 import { mergician } from 'mergician';
 import {
+    definesDenebData,
     getDenebContainerSignalFromDimensions,
+    getDenebDataSignal,
     SIGNAL_DENEB_CONTAINER
 } from '../signals';
 import type { PatchVegaLiteOptions } from './types';
@@ -81,10 +83,11 @@ export const patchVegaLiteResponsiveSizing = (
  *
  * Patches applied:
  * 1. Adds denebContainer param with container dimensions
- * 2. For standard layouts: sets responsive width/height to 'container'
+ * 2. Adds denebData param with the facts of an empty, complete dataset
+ * 3. For standard layouts: sets responsive width/height to 'container'
  *    (autosize is left for Vega-Lite to infer — see patchVegaLiteResponsiveSizing)
- * 3. For non-standard layouts: only adds the param (no container sizing)
- * 4. Merges additional params if provided
+ * 4. For non-standard layouts: only adds the params (no container sizing)
+ * 5. Merges additional params if provided
  *
  * @param spec The Vega-Lite specification to patch
  * @param options Patching options
@@ -118,6 +121,10 @@ export const patchVegaLiteSpec = (
                           containerDimensions
                       ) as any
                   ]),
+            // The facts start as those of an empty, complete dataset. The
+            // real ones are set when a view is given its rows. A spec that
+            // defines the param keeps its own.
+            ...(definesDenebData(sized) ? [] : [getDenebDataSignal() as any]),
             ...additionalParams
         ]
     };
