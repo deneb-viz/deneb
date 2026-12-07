@@ -34,7 +34,8 @@ import {
     performIncrementalUpdate,
     resolveDataChangeAction,
     resolveDataChangeGate,
-    shouldAdvancePrevValues
+    shouldAdvancePrevValues,
+    writeDatasetFacts
 } from '../incremental-update';
 import { computeEmbedActive } from '../embed-active';
 import { useResolvedRenderMode } from '../use-resolved-render-mode';
@@ -472,12 +473,22 @@ export const VisualViewer = ({
             effectiveThreshold
         );
 
+        // The facts that describe `values`. A spec that defines `denebData`
+        // itself keeps its own value, so there is nothing to write for it.
+        const datasetFacts = patchedDenebData
+            ? { isTruncated, rowCount: values.length }
+            : undefined;
+
         if (dataChangeAction === 'ignore') {
             logDebug(
                 'VisualViewer: Spec uses inline data (no dataset binding) - ignoring data change'
             );
-            // The `denebData` facts stay as they were at the last embed: a
-            // view with no `dataset` draws no host rows for them to describe.
+            // The view takes no new rows, but its spec can still read how
+            // many the host delivered. A Vega-Lite spec in which nothing uses
+            // the dataset yet, such as a new blank one, is in this position.
+            if (datasetFacts) {
+                writeDatasetFacts(view, datasetFacts);
+            }
             return;
         }
 
@@ -525,10 +536,7 @@ export const VisualViewer = ({
         performIncrementalUpdate({
             view,
             values,
-            // A spec that defines `denebData` itself keeps its own value.
-            datasetFacts: patchedDenebData
-                ? { isTruncated, rowCount: values.length }
-                : undefined,
+            datasetFacts,
             onFailure: (reason, errorDetails) => {
                 logDebug(
                     `VisualViewer: Incremental update failed (${reason}), triggering re-compile`,

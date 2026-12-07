@@ -216,6 +216,36 @@ export const performIncrementalUpdate = ({
 };
 
 /**
+ * Write the dataset facts to the `denebData` signal of a view whose rows are
+ * not being replaced.
+ *
+ * A view with no `dataset` takes no new rows, but its spec can still read the
+ * facts. Vega-Lite leaves out a data source that nothing uses, so a Vega-Lite
+ * spec with no marks yet, such as a new blank one, has such a view.
+ *
+ * The write happens as a run starts, for the reason given in
+ * {@link performIncrementalUpdate}. Call this only when Deneb added the
+ * signal: one the author defined is theirs and is never written.
+ */
+export const writeDatasetFacts = (
+    view: View,
+    datasetFacts: DenebDatasetFacts
+): void => {
+    (view.runAsync as RunAsyncWithPrerun)
+        .call(view, undefined, () => {
+            view.signal(
+                SIGNAL_DENEB_DATA,
+                getDenebDataSignalValue(datasetFacts)
+            );
+        })
+        .catch((error: unknown) => {
+            logDebug('IncrementalUpdate: Failed to write the dataset facts', {
+                error
+            });
+        });
+};
+
+/**
  * How the data-change effect should respond to a host data update.
  *
  * - `'ignore'`      — the compiled view has no binding for the default dataset

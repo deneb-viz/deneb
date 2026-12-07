@@ -28,8 +28,22 @@ describe('dataset facts wiring', () => {
         );
     });
 
-    it('gives the facts to an update in place only when Deneb owns the signal', () => {
-        expect(viewerSource).toMatch(/datasetFacts: patchedDenebData/);
+    it('works the facts out for a data change only when Deneb owns the signal', () => {
+        expect(viewerSource).toMatch(
+            /const datasetFacts = patchedDenebData\s*\?\s*\{ isTruncated, rowCount: values\.length \}\s*:\s*undefined;/
+        );
+    });
+
+    it('gives the facts to an update in place', () => {
+        expect(viewerSource).toMatch(
+            /performIncrementalUpdate\(\{\s*view,\s*values,\s*datasetFacts,/
+        );
+    });
+
+    it('still writes the facts when a data change is ignored because the view has no dataset', () => {
+        expect(viewerSource).toMatch(
+            /dataChangeAction === 'ignore'[\s\S]{0,900}?writeDatasetFacts\(view, datasetFacts\)/
+        );
     });
 
     it('counts the rows from the values the view is given', () => {

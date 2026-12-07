@@ -40,7 +40,6 @@ A built-in signal (a param in Vega-Lite) named `denebData`, next to `denebContai
 
 ### Not in this plan
 
-- **Facts for a spec that does not bind `dataset`.** The viewer ignores a data change when the view has no `dataset`, so such a spec keeps the facts from its last embed. Add a signal write on that path if someone needs the count without the data.
 - **Any other fact**, including whether a cross-highlight is active and facts about fields.
 - **The row limit as a number**, and supplementary datasets.
 - **Author documentation on the documentation site.** It lives in another repository.
@@ -55,6 +54,7 @@ Reviews of the tasks changed the following. The task text below is as it was exe
 - **An update in place writes the rows and the facts at one point,** as the run starts. The plan wrote the rows before asking for the run, and a run already waiting could have drawn new rows with old facts. A failure to write the rows now reaches the re-compile fallback when the run settles, because Vega reports a throw at that point through `view.error`.
 - **A data view marked as partial stays truncated when mapping stores no rows.** The flag is read from the data view, not from what mapping produced. A test pins it.
 - **The wiring tests are tighter.** They fail if the ownership check is dropped, if the facts are set on a spec without its rows, or if the flag is worked out and not used.
+- **A view with no `dataset` still gets the facts.** The plan left this out as a known limit, on the reasoning that such a view draws no host rows. The first test in Desktop showed that the blank Vega-Lite spec is such a view: Vega-Lite leaves out a data source that nothing uses, so its facts never changed until the editor was reopened. The viewer now writes the facts on that path too (`writeDatasetFacts`). Checked in a browser with the web sample, for a rebuilt view and for an update in place, with the editor's Signals pane left open.
 
 Corrections to the plan's own instructions:
 
@@ -1921,7 +1921,7 @@ Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each 
 - **Stored only with rows:** `setDataset` is the one thing that writes the flag in the visual store. The branch that keeps the rows Deneb holds (`handleRecoverInterruptedFetch`) does not call it, because Power BI can re-send a first window marked as partial while the store holds the full set.
 - **Travels in the dataset payload:** `TabularDatasetInput.isTruncated` is optional, and a host that leaves it out gets `false`.
 - **Slow-changing facts only:** Vega re-evaluates every expression that reads `denebData` when any entry changes. Anything that changes without new data arriving, such as selection state, stays out, and `denebContainer` stays a signal of its own because it changes on scroll and resize.
-- **A spec with no `dataset`:** the viewer ignores a data change when the view has no `dataset`, so such a spec keeps the facts from its last embed.
+- **A view with no `dataset`:** Vega-Lite leaves out a data source that nothing uses, so a Vega-Lite spec with no marks yet, such as a new blank one, has a view with no `dataset`. The viewer gives such a view no new rows, but it still writes the facts to it (`writeDatasetFacts`), because the spec can read them.
 - **When the Power BI API version is raised:** repeat the row count check in Desktop. Tables of 29,999, 30,000 and 30,001 rows should give `isTruncated` false, false and true.
 ```
 
@@ -1995,6 +1995,8 @@ Set each `Value` column to **Don't summarize**.
 | Rows 45000 | `rows 45000 - complete` |
 
 **Editor.** With Rows 45000 and the override on, open the advanced editor. The text stays `rows 45000 - complete`, and the Signals pane lists `denebData` with the same values.
+
+**Blank Vega-Lite spec.** With the default blank spec, `{"data": {"name": "dataset"}, "layer": []}`, and the Signals pane open, switch the field between summarised and not summarised. The `denebData` row follows the data each time, without reopening the editor.
 
 **Filtering.** Add a `filter` transform to `dataset` that keeps `datum.Value <= 10`. The text does not change.
 

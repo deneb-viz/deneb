@@ -5,6 +5,7 @@ import {
     resolveDataChangeAction,
     resolveDataChangeGate,
     shouldAdvancePrevValues,
+    writeDatasetFacts,
     type DataChangeGate
 } from '../incremental-update';
 
@@ -353,6 +354,51 @@ describe('performIncrementalUpdate — failure fallbacks', () => {
         expect(onFailure).toHaveBeenCalledTimes(1);
         expect(onFailure.mock.calls[0][0]).toBe('exception during update');
         expect(view.runAsync).not.toHaveBeenCalled();
+    });
+});
+
+describe('writeDatasetFacts', () => {
+    it('writes the facts as a run starts and leaves the data alone', () => {
+        const { view } = makeFakeView();
+
+        writeDatasetFacts(asView(view), { isTruncated: true, rowCount: 29999 });
+
+        expect(view.runAsync).toHaveBeenCalledTimes(1);
+        expect(view.signal).toHaveBeenCalledWith('denebData', {
+            dataset: { isTruncated: true, rowCount: 29999 }
+        });
+        expect(view.data).not.toHaveBeenCalled();
+    });
+
+    it('holds the write until the run starts', () => {
+        let startRun: (() => void) | undefined;
+        const view = {
+            signal: vi.fn(),
+            // A run queued behind another one: the callback given for the
+            // start of the run is held until the test calls it.
+            runAsync: vi.fn((_encode?: string, prerun?: () => void) => {
+                startRun = prerun;
+                return new Promise<unknown>(() => {});
+            })
+        };
+
+        writeDatasetFacts(asView(view), { isTruncated: false, rowCount: 3 });
+        expect(view.signal).not.toHaveBeenCalled();
+
+        startRun?.();
+        expect(view.signal).toHaveBeenCalledWith('denebData', {
+            dataset: { isTruncated: false, rowCount: 3 }
+        });
+    });
+
+    it('contains a run that fails, so nothing is left unhandled', async () => {
+        const { view, deferreds } = makeFakeView();
+
+        writeDatasetFacts(asView(view), { isTruncated: false, rowCount: 1 });
+        deferreds[0].reject(new Error('run failed'));
+        await flush();
+
+        expect(view.runAsync).toHaveBeenCalledTimes(1);
     });
 });
 

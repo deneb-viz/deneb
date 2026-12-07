@@ -213,7 +213,7 @@ Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each 
 - **Stored only with rows:** `setDataset` is the one thing that writes the flag in the visual store. The branch that keeps the rows Deneb holds (`handleRecoverInterruptedFetch`) does not call it, because Power BI can re-send a first window marked as partial while the store holds the full set.
 - **Travels in the dataset payload:** `TabularDatasetInput.isTruncated` is optional, and a host that leaves it out gets `false`.
 - **Slow-changing facts only:** Vega re-evaluates every expression that reads `denebData` when any entry changes. Anything that changes without new data arriving, such as selection state, stays out, and `denebContainer` stays a signal of its own because it changes on scroll and resize.
-- **A spec with no `dataset`:** the viewer ignores a data change when the view has no `dataset`, so such a spec keeps the facts from its last embed.
+- **A view with no `dataset`:** Vega-Lite leaves out a data source that nothing uses, so a Vega-Lite spec with no marks yet, such as a new blank one, has a view with no `dataset`. The viewer gives such a view no new rows, but it still writes the facts to it (`writeDatasetFacts`), because the spec can read them.
 - **When the Power BI API version is raised:** repeat the row count check in Desktop. Tables of 29,999, 30,000 and 30,001 rows should give `isTruncated` false, false and true.
 
 ### Build System Architecture

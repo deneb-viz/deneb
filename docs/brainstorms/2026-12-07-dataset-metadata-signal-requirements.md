@@ -186,9 +186,6 @@ reported partial data, so a refusal always means rows were left behind.
   behaviour and the feature does not change it.
 - A spec that already has a signal or param named `denebData` gets none of
   this (R4).
-- A spec that does not use the dataset Deneb supplies keeps the facts from the
-  last time its view was built. The viewer does not act on a data change for
-  such a spec.
 - If mapping the data fails and no rows are stored, `rowCount` is 0 and
   `isTruncated` still says what Power BI reported.
 
