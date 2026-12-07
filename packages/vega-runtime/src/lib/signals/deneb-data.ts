@@ -30,7 +30,7 @@ export const SIGNAL_DENEB_DATA = 'denebData';
  * The facts of an empty, complete dataset. A spec starts with these, and they
  * are replaced when a view is given its rows.
  */
-export const DEFAULT_DENEB_DATASET_FACTS: Readonly<DenebDatasetFacts> = {
+const DEFAULT_DENEB_DATASET_FACTS: Readonly<DenebDatasetFacts> = {
     isTruncated: false,
     rowCount: 0
 };
@@ -71,9 +71,12 @@ const hasDenebDataEntry = (entries: unknown): boolean =>
 /**
  * Whether a spec has a top-level signal (Vega) or param (Vega-Lite) named
  * `denebData`. Params nested in a layer or unit are not looked at, the same
- * as for `denebContainer`.
+ * as for `denebContainer`. A spec that is not an object defines nothing.
  */
-export const definesDenebData = (spec: object): boolean => {
+export const definesDenebData = (spec: unknown): boolean => {
+    if (typeof spec !== 'object' || spec === null) {
+        return false;
+    }
     const { signals, params } = spec as {
         signals?: unknown;
         params?: unknown;
@@ -92,11 +95,12 @@ const replaceDenebDataValue = (
         : entries;
 
 /**
- * Set the value of the `denebData` entry in a patched spec: `spec.signals`
- * (Vega) or `spec.params` (Vega-Lite). Returns the input when the spec has no
- * such entry.
+ * Set the value of every top-level entry named `denebData` in a patched
+ * spec: `spec.signals` (Vega) or `spec.params` (Vega-Lite). An entry's other
+ * properties are kept. Returns the input when the spec has no such entry.
  *
- * Call this only for a spec whose entry Deneb added. An entry the author
+ * This cannot tell who wrote an entry. Call it only when `parseSpec` reports
+ * that Deneb added it (`ParsedSpec.patchedDenebData`): an entry the author
  * wrote is theirs and must not be replaced.
  */
 export const patchSpecWithDenebData = <T extends object>(

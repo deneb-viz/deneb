@@ -142,7 +142,7 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
     // The `denebData` signal is Deneb's when the spec did not define one. The
     // patched spec has an entry of that name either way, so this is the only
     // point where ownership can still be observed.
-    const patchedDenebData = !definesDenebData(extracted.spec as object);
+    const patchedDenebData = !definesDenebData(extracted.spec);
 
     // Step 5: Merge config into spec for validation
     const specWithConfig = {

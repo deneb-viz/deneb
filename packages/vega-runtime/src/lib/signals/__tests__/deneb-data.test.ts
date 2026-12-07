@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-    DEFAULT_DENEB_DATASET_FACTS,
     SIGNAL_DENEB_DATA,
     definesDenebData,
     getDenebDataSignal,
@@ -34,10 +33,6 @@ describe('getDenebDataSignal', () => {
     });
 
     it('describes an empty, complete dataset when given no facts', () => {
-        expect(DEFAULT_DENEB_DATASET_FACTS).toEqual({
-            isTruncated: false,
-            rowCount: 0
-        });
         expect(getDenebDataSignal().value).toEqual({
             dataset: { isTruncated: false, rowCount: 0 }
         });
@@ -78,11 +73,35 @@ describe('definesDenebData', () => {
 
     it('is false when signals or params is not a list, or holds an entry that is not an object', () => {
         expect(definesDenebData({ signals: 'denebData' })).toBe(false);
+        expect(definesDenebData({ signals: null })).toBe(false);
         expect(definesDenebData({ params: [null, 'denebData'] })).toBe(false);
+    });
+
+    it('is false for a spec that is not an object', () => {
+        expect(definesDenebData(null)).toBe(false);
+        expect(definesDenebData(5)).toBe(false);
+        expect(definesDenebData('denebData')).toBe(false);
     });
 });
 
 describe('patchSpecWithDenebData', () => {
+    it('replaces the value of an entry whoever wrote it, and keeps its other properties', () => {
+        const spec = {
+            signals: [{ name: 'denebData', value: 'mine', description: 'kept' }]
+        };
+        const patched = patchSpecWithDenebData(spec, {
+            isTruncated: false,
+            rowCount: 3
+        });
+        expect(patched.signals).toEqual([
+            {
+                name: 'denebData',
+                value: { dataset: { isTruncated: false, rowCount: 3 } },
+                description: 'kept'
+            }
+        ]);
+    });
+
     it('replaces the value of the signal in a Vega spec without changing the input', () => {
         const spec = {
             signals: [{ name: 'other', value: 1 }, getDenebDataSignal()]

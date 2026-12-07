@@ -22,7 +22,6 @@ export {
     getDenebDataSignal,
     getDenebDataSignalValue,
     patchSpecWithDenebData,
-    DEFAULT_DENEB_DATASET_FACTS,
     SIGNAL_DENEB_DATA,
     type DenebDataSignal,
     type DenebDatasetFacts
