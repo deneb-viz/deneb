@@ -139,10 +139,12 @@ export const parseSpec = (options: ParseSpecOptions): ParsedSpec => {
             ? { width: stamped('width'), height: stamped('height') }
             : NO_PATCHED_DIMENSIONS;
 
-    // The `denebData` signal is Deneb's when the spec did not define one. The
-    // patched spec has an entry of that name either way, so this is the only
-    // point where ownership can still be observed.
-    const patchedDenebData = !definesDenebData(extracted.spec);
+    // The `denebData` signal is Deneb's when the patch added it: the patched
+    // spec has one and the spec as written did not. Once patched, a spec has
+    // an entry of that name either way, so this comparison is the only point
+    // where ownership can still be observed.
+    const patchedDenebData =
+        definesDenebData(patchedSpec) && !definesDenebData(extracted.spec);
 
     // Step 5: Merge config into spec for validation
     const specWithConfig = {

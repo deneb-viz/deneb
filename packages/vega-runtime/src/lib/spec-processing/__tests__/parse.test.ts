@@ -1075,6 +1075,34 @@ describe('parseSpec: denebData', () => {
         ]);
     });
 
+    it('records that a Vega-Lite spec with its own denebData param keeps it', () => {
+        const spec = `{
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": { "name": "dataset" },
+            "params": [{ "name": "denebData", "value": 1 }],
+            "mark": "bar"
+        }`;
+        const result = parseSpec({ spec, provider: 'vegaLite' });
+        expect(result.status).toBe('valid');
+        expect(result.patchedDenebData).toBe(false);
+    });
+
+    it('records that a Vega-Lite spec with a denebData param in a nested view keeps it', () => {
+        const spec = `{
+            "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+            "data": { "name": "dataset" },
+            "layer": [
+                {
+                    "params": [{ "name": "denebData", "value": 3 }],
+                    "mark": "bar"
+                }
+            ]
+        }`;
+        const result = parseSpec({ spec, provider: 'vegaLite' });
+        expect(result.status).toBe('valid');
+        expect(result.patchedDenebData).toBe(false);
+    });
+
     it('reports no denebData patch when the spec does not parse', () => {
         const result = parseSpec({ spec: '{', provider: 'vega' });
         expect(result.status).toBe('error');

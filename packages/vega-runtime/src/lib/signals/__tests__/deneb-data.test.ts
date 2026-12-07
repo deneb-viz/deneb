@@ -77,6 +77,37 @@ describe('definesDenebData', () => {
         expect(definesDenebData({ params: [null, 'denebData'] })).toBe(false);
     });
 
+    it('is true for a Vega-Lite param of that name in a nested view', () => {
+        expect(
+            definesDenebData({
+                layer: [
+                    { mark: 'bar' },
+                    { params: [{ name: 'denebData' }], mark: 'point' }
+                ]
+            })
+        ).toBe(true);
+        expect(
+            definesDenebData({
+                hconcat: [
+                    { spec: { layer: [{ params: [{ name: 'denebData' }] }] } }
+                ]
+            })
+        ).toBe(true);
+    });
+
+    it('is false for a signal of that name inside a Vega group mark, which is scoped to the group', () => {
+        expect(
+            definesDenebData({
+                marks: [
+                    {
+                        type: 'group',
+                        signals: [{ name: 'denebData', value: 1 }]
+                    }
+                ]
+            })
+        ).toBe(false);
+    });
+
     it('is false for a spec that is not an object', () => {
         expect(definesDenebData(null)).toBe(false);
         expect(definesDenebData(5)).toBe(false);
@@ -136,6 +167,15 @@ describe('patchSpecWithDenebData', () => {
             }
         ]);
         expect(patched.mark).toBe('bar');
+    });
+
+    it('returns the input when only a nested view has an entry of that name', () => {
+        const spec = {
+            layer: [{ params: [{ name: 'denebData', value: 3 }] }]
+        };
+        expect(
+            patchSpecWithDenebData(spec, { isTruncated: true, rowCount: 1 })
+        ).toBe(spec);
     });
 
     it('returns the input when the spec has no denebData entry', () => {

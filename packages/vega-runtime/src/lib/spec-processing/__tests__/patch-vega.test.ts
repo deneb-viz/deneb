@@ -555,11 +555,14 @@ describe('patchVegaSpec: denebData', () => {
             rowCount: 500
         });
         const view = new View(parse(patched), { renderer: 'none' });
-        await view.runAsync();
-        expect(view.data('dataset')).toHaveLength(10);
-        expect(view.signal(SIGNAL_DENEB_DATA)).toEqual({
-            dataset: { isTruncated: false, rowCount: 500 }
-        });
-        view.finalize();
+        try {
+            await view.runAsync();
+            expect(view.data('dataset')).toHaveLength(10);
+            expect(view.signal(SIGNAL_DENEB_DATA)).toEqual({
+                dataset: { isTruncated: false, rowCount: 500 }
+            });
+        } finally {
+            view.finalize();
+        }
     });
 });

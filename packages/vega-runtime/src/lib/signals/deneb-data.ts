@@ -68,21 +68,60 @@ const isDenebDataEntry = (entry: unknown): boolean =>
 const hasDenebDataEntry = (entries: unknown): boolean =>
     Array.isArray(entries) && entries.some(isDenebDataEntry);
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
- * Whether a spec has a top-level signal (Vega) or param (Vega-Lite) named
- * `denebData`. Params nested in a layer or unit are not looked at, the same
- * as for `denebContainer`. A spec that is not an object defines nothing.
+ * Whether a spec has an entry named `denebData` in its own top-level
+ * `signals` (Vega) or `params` (Vega-Lite) list.
  */
-export const definesDenebData = (spec: unknown): boolean => {
-    if (typeof spec !== 'object' || spec === null) {
+const hasTopLevelDenebData = (spec: unknown): boolean =>
+    isRecord(spec) &&
+    (hasDenebDataEntry(spec.signals) || hasDenebDataEntry(spec.params));
+
+/**
+ * The properties under which a Vega-Lite view holds other views. Each of
+ * those views can declare params of its own.
+ */
+const VEGA_LITE_NESTED_VIEW_KEYS = [
+    'layer',
+    'concat',
+    'hconcat',
+    'vconcat',
+    'spec'
+];
+
+/**
+ * Whether a Vega-Lite view, or any view nested in it, declares a param named
+ * `denebData`.
+ */
+const hasDenebDataParamInAnyView = (view: unknown): boolean => {
+    if (Array.isArray(view)) {
+        return view.some(hasDenebDataParamInAnyView);
+    }
+    if (!isRecord(view)) {
         return false;
     }
-    const { signals, params } = spec as {
-        signals?: unknown;
-        params?: unknown;
-    };
-    return hasDenebDataEntry(signals) || hasDenebDataEntry(params);
+    return (
+        hasDenebDataEntry(view.params) ||
+        VEGA_LITE_NESTED_VIEW_KEYS.some((key) =>
+            hasDenebDataParamInAnyView(view[key])
+        )
+    );
 };
+
+/**
+ * Whether the author of a spec has taken the name `denebData`: as a
+ * top-level signal (Vega), or as a param of any view (Vega-Lite).
+ *
+ * Vega-Lite can compile a param of a nested view into a top-level signal, so
+ * a param of that name anywhere in the spec would clash with one Deneb added.
+ * A signal inside a Vega group mark is scoped to its group and does not
+ * clash, so nested Vega signals are not looked at. A spec that is not an
+ * object defines nothing.
+ */
+export const definesDenebData = (spec: unknown): boolean =>
+    hasTopLevelDenebData(spec) || hasDenebDataParamInAnyView(spec);
 
 const replaceDenebDataValue = (
     entries: unknown,
@@ -107,7 +146,7 @@ export const patchSpecWithDenebData = <T extends object>(
     spec: T,
     facts: DenebDatasetFacts
 ): T => {
-    if (!definesDenebData(spec)) {
+    if (!hasTopLevelDenebData(spec)) {
         return spec;
     }
     const { signals, params } = spec as {

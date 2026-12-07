@@ -544,4 +544,28 @@ describe('patchVegaLiteSpec: denebData', () => {
             compiled.signals?.some((entry) => entry.name === SIGNAL_DENEB_DATA)
         ).toBe(true);
     });
+
+    it('adds no param when a nested view declares one of that name, so the compiled spec has no duplicate signal', () => {
+        const patched = patchVegaLiteSpec({
+            $schema: 'https://vega.github.io/schema/vega-lite/v5.json',
+            data: { name: 'dataset' },
+            layer: [
+                {
+                    params: [{ name: 'denebData', select: 'interval' }],
+                    mark: 'point',
+                    encoding: { x: { field: 'a', type: 'quantitative' } }
+                }
+            ]
+        });
+        expect(
+            patched.params?.some((entry) => entry.name === SIGNAL_DENEB_DATA) ??
+                false
+        ).toBe(false);
+        const signalNames = (compile(patched).spec.signals ?? []).map(
+            (entry) => entry.name
+        );
+        expect(
+            signalNames.filter((name) => name === SIGNAL_DENEB_DATA)
+        ).toHaveLength(1);
+    });
 });
