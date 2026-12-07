@@ -34,7 +34,10 @@ import {
     logTimeStart
 } from '@deneb-viz/utils/logging';
 import { getDenebState } from '@deneb-viz/app-core';
-import { type DatasetSlice, type SetDatasetPayload } from '../../state/dataset';
+import {
+    type DatasetSlice,
+    type MappedDatasetPayload
+} from '../../state/dataset';
 import {
     doesDataViewHaveHighlights,
     getCategoricalRowCount
@@ -87,7 +90,7 @@ let prevConsolidateFieldParameters: boolean | undefined;
 /**
  * Ensures an empty dataset is made available.
  */
-const getEmptyDataset = (): SetDatasetPayload => ({
+const getEmptyDataset = (): MappedDatasetPayload => ({
     fields: {},
     values: [],
     hasDrilldown: false,
@@ -220,7 +223,7 @@ export const getMappedDataset = (
     categorical: DataViewCategorical,
     locale: string,
     flags: HostFeatureFlags
-): SetDatasetPayload => {
+): MappedDatasetPayload => {
     const rowsLoaded = getCategoricalRowCount(categorical);
     const empty = getEmptyDataset();
     InteractivityManager.clearSelectors();

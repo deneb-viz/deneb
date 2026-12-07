@@ -17,6 +17,16 @@ export const canFetchMoreFromDataview = (
 };
 
 /**
+ * Whether the host has more rows than this data view holds. Power BI sets
+ * `metadata.segment` on a data view that is one window of a larger result,
+ * whether or not the visual goes on to ask for the rest. A window that holds
+ * every row has no `segment`, however many rows that is.
+ */
+export const isDataViewTruncated = (
+    metadata: powerbi.DataViewMetadata | undefined
+): boolean => Boolean(metadata?.segment);
+
+/**
  * Process the data view values to determine if any of them have a highlights array.
  */
 export const doesDataViewHaveHighlights = (

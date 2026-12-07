@@ -49,7 +49,8 @@ const subscribeDataset = (): (() => void) => {
     return useDenebVisualState.subscribe(
         (state) => state.dataset.version,
         (version) => {
-            const { fields, values } = useDenebVisualState.getState().dataset;
+            const { fields, values, isTruncated } =
+                useDenebVisualState.getState().dataset;
 
             logDebug(
                 '[StoreSynchronization] Dataset version changed, syncing to app-core store...',
@@ -60,7 +61,8 @@ const subscribeDataset = (): (() => void) => {
             updateDataset({
                 dataset: {
                     fields,
-                    values
+                    values,
+                    isTruncated
                 }
             });
         }

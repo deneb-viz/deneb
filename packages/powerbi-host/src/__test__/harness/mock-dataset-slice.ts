@@ -10,11 +10,13 @@
  *  - `setIsFetchingAdditional` updates BOTH the flag and `rowsLoaded`
  *    (this is how the recover-interrupted-fetch branch preserves the
  *    displayed row count via `Math.max` without touching `values`).
- *  - `setDataset` replaces `values` and `rowsLoaded` together.
+ *  - `setDataset` replaces `values`, `rowsLoaded` and `isTruncated`
+ *    together. Nothing else writes `isTruncated`.
  */
 
 export type MockDatasetState = {
     isFetchingAdditional: boolean;
+    isTruncated: boolean;
     rowsLoaded: number;
     values: unknown[];
 };
@@ -24,9 +26,14 @@ export type SetIsFetchingAdditionalPayload = {
     rowsLoaded: number;
 };
 
-export type SetDatasetPayload = {
+/** What the stand-in for `getMappedDataset` returns. */
+export type MappedDatasetPayload = {
     values: unknown[];
     rowsLoaded: number;
+};
+
+export type SetDatasetPayload = MappedDatasetPayload & {
+    isTruncated: boolean;
 };
 
 export type MockDatasetSlice = {
@@ -44,6 +51,7 @@ export const createMockDatasetSlice = (
 ): MockDatasetSlice => {
     const state: MockDatasetState = {
         isFetchingAdditional: initial.isFetchingAdditional ?? false,
+        isTruncated: initial.isTruncated ?? false,
         rowsLoaded: initial.rowsLoaded ?? 0,
         values: initial.values ?? []
     };
@@ -61,6 +69,7 @@ export const createMockDatasetSlice = (
             setDatasetCalls.push(payload);
             state.values = payload.values;
             state.rowsLoaded = payload.rowsLoaded;
+            state.isTruncated = payload.isTruncated;
         },
         setIsFetchingAdditionalCalls,
         setDatasetCalls

@@ -14,6 +14,7 @@ export type DatasetSlice = {
     hasDrilldown: boolean;
     hasHighlights: boolean;
     isFetchingAdditional: boolean;
+    isTruncated: boolean;
     shouldProcess: boolean;
     rowsLoaded: number;
     values: VegaDatum[];
@@ -23,12 +24,22 @@ export type DatasetSlice = {
     setSelectors: (selectorMap: SelectorStatus) => void;
 };
 
-export type SetDatasetPayload = {
+/** The dataset as mapped from a data view. */
+export type MappedDatasetPayload = {
     fields: DatasetFields<AugmentedMetadataField>;
     hasDrilldown: boolean;
     hasHighlights: boolean;
     rowsLoaded: number;
     values: VegaDatum[];
+};
+
+export type SetDatasetPayload = MappedDatasetPayload & {
+    /**
+     * True when the host has more rows than `values` holds. It is part of
+     * this payload so that it is always stored with the rows it describes;
+     * nothing else writes it.
+     */
+    isTruncated: boolean;
 };
 
 type SetIsFetchingAdditionalPayload = {
@@ -47,6 +58,7 @@ export const createDatasetSlice = (): StateCreator<
         hasDrilldown: false,
         hasHighlights: false,
         isFetchingAdditional: false,
+        isTruncated: false,
         rowsLoaded: 0,
         shouldProcess: false,
         values: [],

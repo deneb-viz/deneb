@@ -4,6 +4,7 @@ import {
     canFetchMoreFromDataview,
     getCategoricalDataViewFromOptions,
     getCategoricalRowCount,
+    isDataViewTruncated,
     resolveDatasetUpdateAction,
     type DatasetUpdateAction
 } from '../../lib/dataset/data-view';
@@ -22,9 +23,9 @@ import {
 } from './fake-visual-host';
 import {
     createMockDatasetSlice,
+    type MappedDatasetPayload,
     type MockDatasetSlice,
-    type MockDatasetState,
-    type SetDatasetPayload
+    type MockDatasetState
 } from './mock-dataset-slice';
 import { OPERATION_KIND_CREATE } from './fixtures';
 
@@ -82,7 +83,7 @@ export type UpdateCycleDriverConfig = {
      */
     mapDataset?: (
         categorical: powerbi.DataViewCategorical
-    ) => SetDatasetPayload;
+    ) => MappedDatasetPayload;
 };
 
 export type UpdateCycleDriver = {
@@ -192,7 +193,7 @@ const createSyntheticSafetyNetScheduler = () => {
 
 const defaultMapDataset = (
     categorical: powerbi.DataViewCategorical
-): SetDatasetPayload => {
+): MappedDatasetPayload => {
     const rowsLoaded = getCategoricalRowCount(categorical);
     return {
         values: Array.from({ length: rowsLoaded }, (_, i) => ({ __row: i })),
@@ -255,7 +256,8 @@ export const createUpdateCycleDriver = (
      */
     const dispatchFetchMore = (
         categorical: powerbi.DataViewCategorical,
-        rowsLoaded: number
+        rowsLoaded: number,
+        isTruncated: boolean
     ): void => {
         dataset.setIsFetchingAdditional({
             isFetchingAdditional: true,
@@ -279,7 +281,7 @@ export const createUpdateCycleDriver = (
             isFetchingAdditional: false,
             rowsLoaded
         });
-        dataset.setDataset(mapDataset(categorical));
+        dataset.setDataset({ ...mapDataset(categorical), isTruncated });
         coordinator.bindPendingRenderCurrent();
     };
 
@@ -307,13 +309,14 @@ export const createUpdateCycleDriver = (
      */
     const dispatchNormalFinalise = (
         categorical: powerbi.DataViewCategorical,
-        rowsLoaded: number
+        rowsLoaded: number,
+        isTruncated: boolean
     ): void => {
         dataset.setIsFetchingAdditional({
             isFetchingAdditional: false,
             rowsLoaded
         });
-        dataset.setDataset(mapDataset(categorical));
+        dataset.setDataset({ ...mapDataset(categorical), isTruncated });
         coordinator.bindPendingRenderCurrent();
     };
 
@@ -328,6 +331,9 @@ export const createUpdateCycleDriver = (
         const categorical = getCategoricalDataViewFromOptions(options);
         const canFetchMore = canFetchMoreFromDataview(
             settings,
+            options?.dataViews?.[0]?.metadata as powerbi.DataViewMetadata
+        );
+        const isTruncated = isDataViewTruncated(
             options?.dataViews?.[0]?.metadata as powerbi.DataViewMetadata
         );
         const dataChanged = config.hasDataChanged(categorical);
@@ -352,7 +358,7 @@ export const createUpdateCycleDriver = (
         }
         const rowsLoaded = getCategoricalRowCount(categorical);
         if (action.kind === 'fetch-more') {
-            dispatchFetchMore(categorical, rowsLoaded);
+            dispatchFetchMore(categorical, rowsLoaded, isTruncated);
             return;
         }
         switch (action.reason) {
@@ -361,7 +367,7 @@ export const createUpdateCycleDriver = (
                 return;
             }
             case 'normal': {
-                dispatchNormalFinalise(categorical, rowsLoaded);
+                dispatchNormalFinalise(categorical, rowsLoaded, isTruncated);
                 return;
             }
             default: {

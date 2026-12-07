@@ -43,6 +43,7 @@ import {
     getCategoricalRowCount,
     getMappedDataset,
     hasDataViewChanged,
+    isDataViewTruncated,
     resolveDatasetUpdateAction,
     type DatasetUpdateAction
 } from '../lib/dataset';
@@ -143,6 +144,11 @@ type DatasetUpdateContext = {
     categorical: ReturnType<typeof getCategoricalDataViewFromOptions>;
     locale: I18nLocale;
     isInitialSegment: boolean;
+    /**
+     * Whether the host has more rows than the incoming data view holds.
+     * The handlers that store rows store this with them.
+     */
+    isTruncated: boolean;
     setDataset: ReturnType<typeof getDenebVisualState>['dataset']['setDataset'];
     setIsFetchingAdditional: ReturnType<
         typeof getDenebVisualState
@@ -737,8 +743,13 @@ export class VisualKernel implements IVisual {
         context: DatasetUpdateContext,
         rowsLoaded: number
     ): void {
-        const { categorical, locale, setDataset, setIsFetchingAdditional } =
-            context;
+        const {
+            categorical,
+            isTruncated,
+            locale,
+            setDataset,
+            setIsFetchingAdditional
+        } = context;
         logDebug(
             `${rowsLoaded} row(s) loaded. Attempting to fetch more data...`
         );
@@ -781,9 +792,12 @@ export class VisualKernel implements IVisual {
             isFetchingAdditional: false,
             rowsLoaded
         });
-        setDataset(
-            getMappedDataset(categorical, locale, this.#hostFeatureFlags)
-        );
+        // The host declined while still reporting more rows, so
+        // `isTruncated` is true here.
+        setDataset({
+            ...getMappedDataset(categorical, locale, this.#hostFeatureFlags),
+            isTruncated
+        });
         logTimeEnd('processDataset');
         // Rendering branch: bind the pending-render id BEFORE
         // returning so the React-side `onRendering*` callbacks
@@ -802,7 +816,8 @@ export class VisualKernel implements IVisual {
      * dataset slice (Power BI may have re-sent a reduced categorical that
      * would overwrite a fully-loaded dataset with that reduced payload);
      * only clear the stuck `isFetchingAdditional` flag so the loading
-     * screen goes away.
+     * screen goes away. The truncation flag is not touched either: it
+     * describes the rows that are kept, not the re-sent window.
      */
     private handleRecoverInterruptedFetch(
         context: DatasetUpdateContext,
@@ -888,16 +903,22 @@ export class VisualKernel implements IVisual {
         context: DatasetUpdateContext,
         rowsLoaded: number
     ): void {
-        const { categorical, locale, setDataset, setIsFetchingAdditional } =
-            context;
+        const {
+            categorical,
+            isTruncated,
+            locale,
+            setDataset,
+            setIsFetchingAdditional
+        } = context;
         logDebug('No more data to fetch. Processing dataset...');
         setIsFetchingAdditional({
             isFetchingAdditional: false,
             rowsLoaded
         });
-        setDataset(
-            getMappedDataset(categorical, locale, this.#hostFeatureFlags)
-        );
+        setDataset({
+            ...getMappedDataset(categorical, locale, this.#hostFeatureFlags),
+            isTruncated
+        });
         logTimeEnd('processDataset');
         // Rendering branch: bind the pending-render id BEFORE
         // returning. See the matching call in `handleFetchMore`'s
@@ -957,6 +978,9 @@ export class VisualKernel implements IVisual {
             supportFieldConfig,
             consolidateFieldParameters
         );
+        const isTruncated = isDataViewTruncated(
+            options?.dataViews?.[0]?.metadata
+        );
         const isInitialSegment =
             options.operationKind === VisualDataChangeOperationKind.Create;
         const action = resolveDatasetUpdateAction({
@@ -977,6 +1001,7 @@ export class VisualKernel implements IVisual {
             categorical,
             locale,
             isInitialSegment,
+            isTruncated,
             setDataset,
             setIsFetchingAdditional
         };

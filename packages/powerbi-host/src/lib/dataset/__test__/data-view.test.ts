@@ -10,7 +10,7 @@ vi.mock('@deneb-viz/utils/logging', () => ({
 }));
 vi.mock('powerbi-visuals-api', () => ({}));
 
-import { resolveDatasetUpdateAction } from '../data-view';
+import { isDataViewTruncated, resolveDatasetUpdateAction } from '../data-view';
 
 /**
  * `resolveDatasetUpdateAction` is the pure decision function behind
@@ -183,5 +183,20 @@ describe('resolveDatasetUpdateAction', () => {
             kind: 'finalise',
             reason: 'recover-interrupted-fetch'
         });
+    });
+});
+
+describe('isDataViewTruncated', () => {
+    it('is true when Power BI marks the data view as one window of a larger result', () => {
+        // Power BI sets `segment` to an empty object.
+        expect(isDataViewTruncated({ columns: [], segment: {} })).toBe(true);
+    });
+
+    it('is false when the data view holds the whole result', () => {
+        expect(isDataViewTruncated({ columns: [] })).toBe(false);
+    });
+
+    it('is false when there is no data view metadata', () => {
+        expect(isDataViewTruncated(undefined)).toBe(false);
     });
 });

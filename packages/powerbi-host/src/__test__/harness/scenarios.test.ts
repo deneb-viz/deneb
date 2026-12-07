@@ -395,6 +395,132 @@ describe('scenario: viewer↔editor transition interrupts a segmented fetch', ()
     });
 });
 
+// ─── Scenario: the truncation flag is stored with the rows ───────────────────
+
+describe('scenario: the dataset records whether the host has more rows', () => {
+    it('a full window with more rows behind it, fetching more off → truncated', async () => {
+        const driver = await createDriver({ dataLimitOverride: false });
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30000),
+                    segment: true
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        expect(driver.actions.at(-1)).toEqual({
+            kind: 'finalise',
+            reason: 'normal'
+        });
+        expect(driver.host.fetchMoreCalls).toHaveLength(0);
+        expect(driver.dataset.state.rowsLoaded).toBe(30000);
+        expect(driver.dataset.state.isTruncated).toBe(true);
+    });
+
+    it('a window that holds every row → not truncated, however many rows it has', async () => {
+        const driver = await createDriver({ dataLimitOverride: false });
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30000)
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        expect(driver.dataset.state.rowsLoaded).toBe(30000);
+        expect(driver.dataset.state.isTruncated).toBe(false);
+    });
+
+    it('fetching more on, every row arrives → not truncated', async () => {
+        const driver = await createDriver({ fetchMoreResponses: [true] });
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30000),
+                    segment: true
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30001)
+                }),
+                operationKind: OPERATION_KIND_APPEND
+            })
+        );
+        expect(driver.dataset.state.rowsLoaded).toBe(30001);
+        expect(driver.dataset.state.isTruncated).toBe(false);
+    });
+
+    it('fetching more on, the host declines to supply more → truncated', async () => {
+        const driver = await createDriver({ fetchMoreResponses: [false] });
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30000),
+                    segment: true
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        expect(driver.dataset.setDatasetCalls).toHaveLength(1);
+        expect(driver.dataset.state.rowsLoaded).toBe(30000);
+        expect(driver.dataset.state.isTruncated).toBe(true);
+    });
+
+    it('a complete delivery after a truncated one clears the flag', async () => {
+        const driver = await createDriver({ dataLimitOverride: false });
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(30000),
+                    segment: true
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        expect(driver.dataset.state.isTruncated).toBe(true);
+        driver.update(
+            buildUpdateOptions({
+                dataView: buildDataView({
+                    categorical: buildCategorical(500)
+                }),
+                operationKind: OPERATION_KIND_CREATE
+            })
+        );
+        expect(driver.dataset.state.rowsLoaded).toBe(500);
+        expect(driver.dataset.state.isTruncated).toBe(false);
+    });
+
+    it('a partial re-delivery that is set aside leaves the flag as it was', async () => {
+        const fullyLoadedValues = Array.from({ length: 45000 }, (_, i) => ({
+            __row: i
+        }));
+        const driver = await createDriver({
+            fetchMoreResponses: [true],
+            initialDatasetState: {
+                isFetchingAdditional: true,
+                rowsLoaded: 45000,
+                values: fullyLoadedValues,
+                isTruncated: false
+            }
+        });
+
+        // The host sends the first window again, marked as partial.
+        driver.update(buildReducedRestartCreate(30000));
+
+        expect(driver.actions).toEqual([
+            { kind: 'finalise', reason: 'recover-interrupted-fetch' }
+        ]);
+        expect(driver.dataset.setDatasetCalls).toHaveLength(0);
+        expect(driver.dataset.state.values).toBe(fullyLoadedValues);
+        expect(driver.dataset.state.isTruncated).toBe(false);
+    });
+});
+
 // ─── Scenario 4: resize storm ─────────────────────────────────────────────────
 
 describe('scenario: update storm (rapid updates racing unfinished renders)', () => {

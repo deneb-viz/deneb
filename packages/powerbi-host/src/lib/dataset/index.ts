@@ -2,6 +2,7 @@ export {
     canFetchMoreFromDataview,
     getCategoricalDataViewFromOptions,
     getCategoricalRowCount,
+    isDataViewTruncated,
     resolveDatasetUpdateAction
 } from './data-view';
 export type { DatasetUpdateAction } from './data-view';
