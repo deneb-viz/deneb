@@ -7,6 +7,10 @@ import type { VegaDatum } from '../value/types';
 export type TabularDataset = {
     fields: DatasetFields;
     values: VegaDatum[];
+    /**
+     * True when the host has more rows than `values` holds.
+     */
+    isTruncated: boolean;
 };
 
 /**
@@ -24,4 +28,9 @@ export type TabularDataset = {
 export type TabularDatasetInput = {
     fields: DatasetFieldsInput;
     values: VegaDatum[];
+    /**
+     * True when the host has more rows than `values` holds. A host that
+     * always supplies every row can leave it out.
+     */
+    isTruncated?: boolean;
 };

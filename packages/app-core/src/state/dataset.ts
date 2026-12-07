@@ -28,7 +28,8 @@ export const createDatasetSlice =
     (set) => ({
         dataset: {
             fields: {},
-            values: []
+            values: [],
+            isTruncated: false
         },
         updateDataset: (payload) =>
             set(
@@ -55,7 +56,8 @@ const handleUpdateDataset = (
     const normalizedFields = normalizeFieldsInput(payload.dataset.fields);
     const dataset: TabularDataset = {
         fields: normalizedFields,
-        values: payload.dataset.values
+        values: payload.dataset.values,
+        isTruncated: payload.dataset.isTruncated ?? false
     };
 
     const {
