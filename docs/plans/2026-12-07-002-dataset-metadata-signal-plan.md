@@ -54,6 +54,11 @@ Reviews of the tasks changed the following. The task text below is as it was exe
 - **An update in place writes the rows and the facts at one point,** as the run starts. The plan wrote the rows before asking for the run, and a run already waiting could have drawn new rows with old facts. A failure to write the rows now reaches the re-compile fallback when the run settles, because Vega reports a throw at that point through `view.error`.
 - **A data view marked as partial stays truncated when mapping stores no rows.** The flag is read from the data view, not from what mapping produced. A test pins it.
 - **The wiring tests are tighter.** They fail if the ownership check is dropped, if the facts are set on a spec without its rows, or if the flag is worked out and not used.
+- **A third fact, `exceedsRowLimit`.** Asked for on #813 after the first two were built. It is true when the viewer holds more rows than Power BI supplies in one request. Such rows arrive only with **Override row limit** on, and an export to PDF or PowerPoint may be captured before they do, so a spec can warn on screen. It was built test-first and not as a numbered task:
+    - Each app reads the window size from its own `capabilities.json` when it is built (`DATASET_ROW_LIMIT` in `lib/application/constants.ts`) and passes it to the kernel as `VisualKernelConfig.datasetRowLimit`. No number reaches a spec, so "the row limit as a number" stays out, as listed above.
+    - The store sync works the flag out as it hands the rows to the viewer (`doesRowCountExceedLimit` in `data-view.ts`). The visual store does not hold it, and the kernel's two `setDataset` calls are unchanged. Working it out from the rows being handed over means it cannot disagree with `rowCount`.
+    - From there it travels as `isTruncated` does: `TabularDatasetInput.exceedsRowLimit` (optional), the viewer's dataset slice, and the facts written by `VegaEmbed` and `VisualViewer`.
+    - The signal's value is now `{ "dataset": { "exceedsRowLimit": false, "isTruncated": false, "rowCount": 1200 } }`.
 - **A view with no `dataset` still gets the facts.** The plan left this out as a known limit, on the reasoning that such a view draws no host rows. The first test in Desktop showed that the blank Vega-Lite spec is such a view: Vega-Lite leaves out a data source that nothing uses, so its facts never changed until the editor was reopened. The viewer now writes the facts on that path too (`writeDatasetFacts`). Checked in a browser with the web sample, for a rebuilt view and for an update in place, with the editor's Signals pane left open.
 
 Corrections to the plan's own instructions:
@@ -1954,7 +1959,7 @@ Rows 45000 = GENERATESERIES(1, 45000)
 
 Set each `Value` column to **Don't summarize**.
 
-**The spec.** A Vega spec that shows both facts:
+**The spec.** A Vega spec that shows all three facts:
 
 ```json
 {
@@ -1969,7 +1974,7 @@ Set each `Value` column to **Don't summarize**.
                     "y": { "value": 30 },
                     "fontSize": { "value": 20 },
                     "text": {
-                        "signal": "'rows ' + denebData.dataset.rowCount + (denebData.dataset.isTruncated ? ' - more rows exist' : ' - complete')"
+                        "signal": "'rows ' + denebData.dataset.rowCount + (denebData.dataset.isTruncated ? ' - more rows exist' : ' - complete') + (denebData.dataset.exceedsRowLimit ? ' - over the row limit' : '')"
                     }
                 }
             }
@@ -1988,13 +1993,15 @@ Set each `Value` column to **Don't summarize**.
 
 **Desktop, Override row limit on:**
 
-| Table      | Expected text           |
-| ---------- | ----------------------- |
-| Rows 30000 | `rows 30000 - complete` |
-| Rows 30001 | `rows 30001 - complete` |
-| Rows 45000 | `rows 45000 - complete` |
+| Table      | Expected text                                |
+| ---------- | -------------------------------------------- |
+| Rows 30000 | `rows 30000 - complete`                      |
+| Rows 30001 | `rows 30001 - complete - over the row limit` |
+| Rows 45000 | `rows 45000 - complete - over the row limit` |
 
-**Editor.** With Rows 45000 and the override on, open the advanced editor. The text stays `rows 45000 - complete`, and the Signals pane lists `denebData` with the same values.
+**Editor.** With Rows 45000 and the override on, open the advanced editor. The text stays `rows 45000 - complete - over the row limit`, and the Signals pane lists `denebData` with the same values.
+
+**Turning the override off again.** With Rows 45000, switch the override off. Expected text: `rows 30000 - more rows exist`, with no row limit note.
 
 **Blank Vega-Lite spec.** With the default blank spec, `{"data": {"name": "dataset"}, "layer": []}`, and the Signals pane open, switch the field between summarised and not summarised. The `denebData` row follows the data each time, without reopening the editor.
 

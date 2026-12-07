@@ -203,7 +203,7 @@ Signals and Vega-Lite parameters with an input `bind` get controls that Deneb re
 
 ### Dataset Facts Signal
 
-Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each dataset as the host delivered it, before any transform in the spec. It has one entry today, `denebData.dataset`, with `isTruncated` and `rowCount`.
+Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each dataset as the host delivered it, before any transform in the spec. It has one entry today, `denebData.dataset`, with `isTruncated`, `rowCount` and `exceedsRowLimit`.
 
 - **Declared at parse time:** `patchVegaSpec` and `patchVegaLiteSpec` add it with the facts of an empty, complete dataset. `parseSpec` runs Vega's parser, which rejects an expression that reads an unknown signal, so the signal has to exist before a view does.
 - **The author's own wins:** a spec that defines a top-level `denebData` signal keeps it, and so does a Vega-Lite spec with a param of that name in any view (`definesDenebData`). Vega-Lite can compile a nested view's param into a top-level signal, so adding Deneb's beside it would give the compiled spec two signals of one name. `ParsedSpec.patchedDenebData` records whether Deneb added the signal, by comparing the spec as written with the patched spec. Deneb never writes to one it did not add.
@@ -211,10 +211,12 @@ Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each 
 - **`rowCount`:** the length of the values the viewer holds. The host does not send it.
 - **`isTruncated`:** Power BI sets `metadata.segment` on a data view that is one window of a larger result (`isDataViewTruncated`). That covers a full window with more rows behind it, and a fetch that Power BI declines to continue. A window that holds every row is not truncated, however many rows it has.
 - **Stored only with rows:** `setDataset` is the one thing that writes the flag in the visual store. The branch that keeps the rows Deneb holds (`handleRecoverInterruptedFetch`) does not call it, because Power BI can re-send a first window marked as partial while the store holds the full set.
-- **Travels in the dataset payload:** `TabularDatasetInput.isTruncated` is optional, and a host that leaves it out gets `false`.
+- **`exceedsRowLimit`:** true when the viewer holds more rows than Power BI supplies in one request. Those rows arrive only because Deneb asked for more, and an export to PDF or PowerPoint may be captured before they do, so a spec can use the flag to warn on screen. A dataset that fills the limit exactly took one request and is not over it. With `isTruncated` it gives each warning one flag: rows are missing here, or an export may show fewer than the screen.
+- **Where the row limit comes from:** each app reads the window size from its own `capabilities.json` when it is built (`DATASET_ROW_LIMIT`) and passes it as `VisualKernelConfig.datasetRowLimit`. No number reaches a spec. The store sync works the flag out as it hands the rows to the viewer (`doesRowCountExceedLimit`), so it always agrees with `rowCount`, and the visual store does not hold it.
+- **Travels in the dataset payload:** `TabularDatasetInput.isTruncated` and `exceedsRowLimit` are optional, and a host that leaves one out gets `false`.
 - **Slow-changing facts only:** Vega re-evaluates every expression that reads `denebData` when any entry changes. Anything that changes without new data arriving, such as selection state, stays out, and `denebContainer` stays a signal of its own because it changes on scroll and resize.
 - **A view with no `dataset`:** Vega-Lite leaves out a data source that nothing uses, so a Vega-Lite spec with no marks yet, such as a new blank one, has a view with no `dataset`. The viewer gives such a view no new rows, but it still writes the facts to it (`writeDatasetFacts`), because the spec can read them.
-- **When the Power BI API version is raised:** repeat the row count check in Desktop. Tables of 29,999, 30,000 and 30,001 rows should give `isTruncated` false, false and true.
+- **When the Power BI API version is raised:** repeat the row count check in Desktop. Tables of 29,999, 30,000 and 30,001 rows should give `isTruncated` false, false and true. With **Override row limit** on, the same tables should give `exceedsRowLimit` false, false and true.
 
 ### Build System Architecture
 
