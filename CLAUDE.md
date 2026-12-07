@@ -201,6 +201,21 @@ Signals and Vega-Lite parameters with an input `bind` get controls that Deneb re
 - **Collapsed state:** the `collapsed` setting gives the starting state, and the reader's choice overrides it. The compile handler clears the choice when `collapsed` or `collapsible` changes.
 - **Colours on the pane:** the `color` setting replaces theme tokens that Fluent also uses for the text inside a dropdown and a text input, and those fields keep their own light background. `BINDINGS_FIELD_STYLE` resets the token on each field so that its text stays readable.
 
+### Dataset Facts Signal
+
+Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each dataset as the host delivered it, before any transform in the spec. It has one entry today, `denebData.dataset`, with `isTruncated` and `rowCount`.
+
+- **Declared at parse time:** `patchVegaSpec` and `patchVegaLiteSpec` add it with the facts of an empty, complete dataset. `parseSpec` runs Vega's parser, which rejects an expression that reads an unknown signal, so the signal has to exist before a view does.
+- **The author's own wins:** a spec that defines a top-level `denebData` signal keeps it, and so does a Vega-Lite spec with a param of that name in any view (`definesDenebData`). Vega-Lite can compile a nested view's param into a top-level signal, so adding Deneb's beside it would give the compiled spec two signals of one name. `ParsedSpec.patchedDenebData` records whether Deneb added the signal, by comparing the spec as written with the patched spec. Deneb never writes to one it did not add.
+- **Set with the rows:** a new view gets the facts in `VegaEmbed`'s spec memo, in the step that calls `patchSpecWithData`. An update in place writes the rows and the facts together, as the run that applies them starts (`performIncrementalUpdate`). Anything written before the run is requested could be picked up by an earlier run that is still waiting, which would draw new rows with old facts.
+- **`rowCount`:** the length of the values the viewer holds. The host does not send it.
+- **`isTruncated`:** Power BI sets `metadata.segment` on a data view that is one window of a larger result (`isDataViewTruncated`). That covers a full window with more rows behind it, and a fetch that Power BI declines to continue. A window that holds every row is not truncated, however many rows it has.
+- **Stored only with rows:** `setDataset` is the one thing that writes the flag in the visual store. The branch that keeps the rows Deneb holds (`handleRecoverInterruptedFetch`) does not call it, because Power BI can re-send a first window marked as partial while the store holds the full set.
+- **Travels in the dataset payload:** `TabularDatasetInput.isTruncated` is optional, and a host that leaves it out gets `false`.
+- **Slow-changing facts only:** Vega re-evaluates every expression that reads `denebData` when any entry changes. Anything that changes without new data arriving, such as selection state, stays out, and `denebContainer` stays a signal of its own because it changes on scroll and resize.
+- **A spec with no `dataset`:** the viewer ignores a data change when the view has no `dataset`, so such a spec keeps the facts from its last embed.
+- **When the Power BI API version is raised:** repeat the row count check in Desktop. Tables of 29,999, 30,000 and 30,001 rows should give `isTruncated` false, false and true.
+
 ### Build System Architecture
 
 **Webpack 5 Custom Toolchain:**

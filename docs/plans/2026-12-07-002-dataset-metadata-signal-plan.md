@@ -45,6 +45,23 @@ A built-in signal (a param in Vega-Lite) named `denebData`, next to `denebContai
 - **The row limit as a number**, and supplementary datasets.
 - **Author documentation on the documentation site.** It lives in another repository.
 
+### Added after the plan was written
+
+Reviews of the tasks changed the following. The task text below is as it was executed, so where it differs from this list, this list is right.
+
+- **A Vega-Lite param of that name in any view counts as the author's.** The plan only looked at the top level. Vega-Lite can compile a nested view's param into a top-level signal, so a layer's own `denebData` param beside Deneb's gave the compiled spec two signals of one name, which Vega rejects. `definesDenebData` now looks at the params of every nested view.
+- **Ownership is observed, not decided twice.** `parseSpec` sets `patchedDenebData` by comparing the spec as written with the patched spec, so the flag follows what the patchers did.
+- **`definesDenebData` accepts any JSON value** and returns false for one that is not an object. `DEFAULT_DENEB_DATASET_FACTS` is private to its module.
+- **An update in place writes the rows and the facts at one point,** as the run starts. The plan wrote the rows before asking for the run, and a run already waiting could have drawn new rows with old facts. A failure to write the rows now reaches the re-compile fallback when the run settles, because Vega reports a throw at that point through `view.error`.
+- **A data view marked as partial stays truncated when mapping stores no rows.** The flag is read from the data view, not from what mapping produced. A test pins it.
+- **The wiring tests are tighter.** They fail if the ownership check is dropped, if the facts are set on a spec without its rows, or if the flag is worked out and not used.
+
+Corrections to the plan's own instructions:
+
+- **Prettier:** run it on the files a task changes. The folder commands in Tasks 1, 2, 4 and 5 reformat files that are not prettier-clean on `main`.
+- **Type-check:** `npm run typecheck -w @deneb-viz/app-core` reports one error that is already on `main`. The two steps that run it now say so.
+- **Two snippets** in Task 2 had a stray `;` added by a formatter. They are now marked as plain text.
+
 ---
 
 ## Before you start
@@ -632,7 +649,7 @@ import {
 
 and replace the `signals` property of `patches` with:
 
-```ts
+```text
 signals: [
     ...(spec.signals || []),
     ...(hasSignalNamed(spec, SIGNAL_DENEB_CONTAINER)
@@ -643,7 +660,7 @@ signals: [
     // defines the signal keeps its own.
     ...(definesDenebData(spec) ? [] : [getDenebDataSignal()]),
     ...additionalSignals
-];
+]
 ```
 
 In the doc comment of `patchVegaSpec`, change the list of patches to:
@@ -669,7 +686,7 @@ import {
 
 and replace the `params` property of `patches` with:
 
-```ts
+```text
 params: [
     ...(sized.params || []),
     ...(hasParamNamed(sized, SIGNAL_DENEB_CONTAINER)
@@ -680,7 +697,7 @@ params: [
     // defines the param keeps its own.
     ...(definesDenebData(sized) ? [] : [getDenebDataSignal() as any]),
     ...additionalParams
-];
+]
 ```
 
 In the doc comment of `patchVegaLiteSpec`, change the list of patches to:
@@ -950,7 +967,7 @@ Run: `npm exec -w @deneb-viz/app-core -- vitest run src/state/__tests__/dataset.
 Expected: PASS, 4 tests.
 
 Run: `npm run typecheck -w @deneb-viz/app-core`
-Expected: exits with no error.
+Expected: one error, which is already on `main` and is not caused by this work: `deneb-platform-provider.tsx(9,36): error TS2503: Cannot find namespace 'JSX'`. No other error.
 
 - [ ] **Step 6: Commit**
 
@@ -1321,7 +1338,7 @@ Run: `npm exec -w @deneb-viz/app-core -- vitest run src/features/visual-viewer`
 Expected: PASS for every file in the folder.
 
 Run: `npm run typecheck -w @deneb-viz/app-core`
-Expected: exits with no error.
+Expected: one error, which is already on `main` and is not caused by this work: `deneb-platform-provider.tsx(9,36): error TS2503: Cannot find namespace 'JSX'`. No other error.
 
 - [ ] **Step 7: Build and commit**
 
@@ -1896,8 +1913,9 @@ Add this section directly before the `### Build System Architecture` heading:
 
 Every spec gets a `denebData` signal (a param in Vega-Lite) that describes each dataset as the host delivered it, before any transform in the spec. It has one entry today, `denebData.dataset`, with `isTruncated` and `rowCount`.
 
-- **Declared at parse time:** `patchVegaSpec` and `patchVegaLiteSpec` add it with the facts of an empty, complete dataset. `parseSpec` runs Vega's parser, which rejects an expression that reads an unknown signal, so the signal has to exist before a view does. A spec that defines a top-level `denebData` keeps it. `ParsedSpec.patchedDenebData` records whether Deneb added it, and Deneb never writes to one it did not add.
-- **Set with the rows:** a new view gets the facts in `VegaEmbed`'s spec memo, in the step that calls `patchSpecWithData`. An update in place writes them as the run that applies the new values starts (`performIncrementalUpdate`). A spec never sees rows from one delivery with facts from another.
+- **Declared at parse time:** `patchVegaSpec` and `patchVegaLiteSpec` add it with the facts of an empty, complete dataset. `parseSpec` runs Vega's parser, which rejects an expression that reads an unknown signal, so the signal has to exist before a view does.
+- **The author's own wins:** a spec that defines a top-level `denebData` signal keeps it, and so does a Vega-Lite spec with a param of that name in any view (`definesDenebData`). Vega-Lite can compile a nested view's param into a top-level signal, so adding Deneb's beside it would give the compiled spec two signals of one name. `ParsedSpec.patchedDenebData` records whether Deneb added the signal, by comparing the spec as written with the patched spec. Deneb never writes to one it did not add.
+- **Set with the rows:** a new view gets the facts in `VegaEmbed`'s spec memo, in the step that calls `patchSpecWithData`. An update in place writes the rows and the facts together, as the run that applies them starts (`performIncrementalUpdate`). Anything written before the run is requested could be picked up by an earlier run that is still waiting, which would draw new rows with old facts.
 - **`rowCount`:** the length of the values the viewer holds. The host does not send it.
 - **`isTruncated`:** Power BI sets `metadata.segment` on a data view that is one window of a larger result (`isDataViewTruncated`). That covers a full window with more rows behind it, and a fetch that Power BI declines to continue. A window that holds every row is not truncated, however many rows it has.
 - **Stored only with rows:** `setDataset` is the one thing that writes the flag in the visual store. The branch that keeps the rows Deneb holds (`handleRecoverInterruptedFetch`) does not call it, because Power BI can re-send a first window marked as partial while the store holds the full set.

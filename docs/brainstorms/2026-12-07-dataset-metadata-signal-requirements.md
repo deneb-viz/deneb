@@ -94,8 +94,9 @@ pass it on to the spec.
 - R2. Its value is an object with one entry for each dataset Deneb supplies,
   keyed by the dataset's name. Today there is one: `dataset`.
 - R3. Each entry has `isTruncated` (true or false) and `rowCount` (a number).
-- R4. If the spec defines a top-level signal or param named `denebData`, the
-  author's definition is kept and Deneb adds none.
+- R4. If the spec defines a top-level signal named `denebData`, or a Vega-Lite
+  param of that name in any view, the author's definition is kept and Deneb
+  adds none.
 - R5. The signal is present in Deneb, in Deneb Runtime and on any other host of
   the viewer. A host that reports nothing about its data gets
   `isTruncated: false` and a `rowCount` equal to the number of rows supplied.
@@ -183,7 +184,13 @@ reported partial data, so a refusal always means rows were left behind.
   be seen until loading ends. In an export to PDF or PowerPoint with **Override
   row limit** on, the picture can be captured before then. This is existing
   behaviour and the feature does not change it.
-- A spec that already has a signal named `denebData` gets none of this (R4).
+- A spec that already has a signal or param named `denebData` gets none of
+  this (R4).
+- A spec that does not use the dataset Deneb supplies keeps the facts from the
+  last time its view was built. The viewer does not act on a data change for
+  such a spec.
+- If mapping the data fails and no rows are stored, `rowCount` is 0 and
+  `isTruncated` still says what Power BI reported.
 
 ## Open questions
 
