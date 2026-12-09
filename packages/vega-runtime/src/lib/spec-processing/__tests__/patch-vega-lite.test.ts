@@ -525,8 +525,8 @@ describe('patchVegaLiteSpec: denebData', () => {
             name: 'denebData',
             value: {
                 dataset: {
-                    exceedsRowLimit: false,
                     isTruncated: false,
+                    mayTruncateOnExport: false,
                     rowCount: 0
                 }
             }

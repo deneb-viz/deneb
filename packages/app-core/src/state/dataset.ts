@@ -29,8 +29,8 @@ export const createDatasetSlice =
         dataset: {
             fields: {},
             values: [],
-            exceedsRowLimit: false,
-            isTruncated: false
+            isTruncated: false,
+            mayTruncateOnExport: false
         },
         updateDataset: (payload) =>
             set(
@@ -58,8 +58,8 @@ const handleUpdateDataset = (
     const dataset: TabularDataset = {
         fields: normalizedFields,
         values: payload.dataset.values,
-        exceedsRowLimit: payload.dataset.exceedsRowLimit ?? false,
-        isTruncated: payload.dataset.isTruncated ?? false
+        isTruncated: payload.dataset.isTruncated ?? false,
+        mayTruncateOnExport: payload.dataset.mayTruncateOnExport ?? false
     };
 
     const {

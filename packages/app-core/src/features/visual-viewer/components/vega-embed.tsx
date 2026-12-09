@@ -77,19 +77,19 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
 
     const {
         compilation,
-        exceedsRowLimit,
         generateRenderId,
         isTruncated,
         logError,
+        mayTruncateOnExport,
         provider,
         setViewReady,
         values
     } = useDenebState((state) => ({
         compilation: state.compilation.result,
-        exceedsRowLimit: state.dataset.exceedsRowLimit,
         generateRenderId: state.interface.generateRenderId,
         isTruncated: state.dataset.isTruncated,
         logError: state.compilation.logError,
+        mayTruncateOnExport: state.dataset.mayTruncateOnExport,
         provider: state.project.provider,
         setViewReady: state.compilation.setViewReady,
         values: state.dataset.values
@@ -233,8 +233,8 @@ export const VegaEmbed: React.FC<VegaEmbedProps> = ({
         // of this memo. A spec that defines `denebData` itself keeps its own.
         const patchedSpec = compilation.parsed.patchedDenebData
             ? patchSpecWithDenebData(specWithData, {
-                  exceedsRowLimit,
                   isTruncated,
+                  mayTruncateOnExport,
                   rowCount: values.length
               })
             : specWithData;

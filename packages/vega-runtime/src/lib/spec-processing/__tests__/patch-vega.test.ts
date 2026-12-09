@@ -524,8 +524,8 @@ describe('patchVegaSpec: denebData', () => {
             name: 'denebData',
             value: {
                 dataset: {
-                    exceedsRowLimit: false,
                     isTruncated: false,
+                    mayTruncateOnExport: false,
                     rowCount: 0
                 }
             }
@@ -557,8 +557,8 @@ describe('patchVegaSpec: denebData', () => {
             ]
         };
         const patched = patchSpecWithDenebData(patchVegaSpec(spec), {
-            exceedsRowLimit: false,
             isTruncated: false,
+            mayTruncateOnExport: false,
             rowCount: 500
         });
         const view = new View(parse(patched), { renderer: 'none' });
@@ -567,8 +567,8 @@ describe('patchVegaSpec: denebData', () => {
             expect(view.data('dataset')).toHaveLength(10);
             expect(view.signal(SIGNAL_DENEB_DATA)).toEqual({
                 dataset: {
-                    exceedsRowLimit: false,
                     isTruncated: false,
+                    mayTruncateOnExport: false,
                     rowCount: 500
                 }
             });

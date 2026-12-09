@@ -49,9 +49,9 @@ export const initializeStoreSynchronization = (
  * Subscribe to dataset changes in the visual store and sync to the app-core store.
  * Only syncs when the dataset version increments.
  *
- * Whether the dataset exceeds the row limit is worked out here, from the
- * rows being handed over, so it always agrees with the row count the viewer
- * reports. The visual store does not hold it.
+ * Whether an export may show fewer rows is worked out here, from the rows
+ * being handed over and the row limit, so it always agrees with the row count
+ * the viewer reports. The visual store does not hold it.
  */
 const subscribeDataset = (datasetRowLimit: number): (() => void) => {
     return useDenebVisualState.subscribe(
@@ -70,11 +70,11 @@ const subscribeDataset = (datasetRowLimit: number): (() => void) => {
                 dataset: {
                     fields,
                     values,
-                    exceedsRowLimit: doesRowCountExceedLimit(
+                    isTruncated,
+                    mayTruncateOnExport: doesRowCountExceedLimit(
                         values.length,
                         datasetRowLimit
-                    ),
-                    isTruncated
+                    )
                 }
             });
         }

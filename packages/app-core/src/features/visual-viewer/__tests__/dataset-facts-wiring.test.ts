@@ -28,24 +28,24 @@ describe('dataset facts wiring', () => {
         );
     });
 
-    it('reads the row limit flag from the dataset the rows come from', () => {
+    it('reads the export flag from the dataset the rows come from', () => {
         expect(embedSource).toMatch(
-            /exceedsRowLimit: state\.dataset\.exceedsRowLimit/
+            /mayTruncateOnExport: state\.dataset\.mayTruncateOnExport/
         );
         expect(viewerSource).toMatch(
-            /exceedsRowLimit: state\.dataset\.exceedsRowLimit/
+            /mayTruncateOnExport: state\.dataset\.mayTruncateOnExport/
         );
     });
 
     it('gives a new view every fact', () => {
         expect(embedSource).toMatch(
-            /patchSpecWithDenebData\(specWithData,\s*\{\s*exceedsRowLimit,\s*isTruncated,\s*rowCount: values\.length\s*\}\)/
+            /patchSpecWithDenebData\(specWithData,\s*\{\s*isTruncated,\s*mayTruncateOnExport,\s*rowCount: values\.length\s*\}\)/
         );
     });
 
     it('works the facts out for a data change only when Deneb owns the signal', () => {
         expect(viewerSource).toMatch(
-            /const datasetFacts = patchedDenebData\s*\?\s*\{\s*exceedsRowLimit,\s*isTruncated,\s*rowCount: values\.length\s*\}\s*:\s*undefined;/
+            /const datasetFacts = patchedDenebData\s*\?\s*\{\s*isTruncated,\s*mayTruncateOnExport,\s*rowCount: values\.length\s*\}\s*:\s*undefined;/
         );
     });
 

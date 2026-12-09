@@ -5,7 +5,7 @@
 Deneb gives every spec a built-in signal, `denebData`, that describes each
 dataset as the host delivered it. The first cut carries three facts for the
 main dataset: `denebData.dataset.isTruncated`, `denebData.dataset.rowCount` and
-`denebData.dataset.exceedsRowLimit`.
+`denebData.dataset.mayTruncateOnExport`.
 
 ## Problem
 
@@ -89,18 +89,21 @@ the spec has to know that its rows took more than one request.
   field tracking, or it breaks when a field is renamed and when a template is
   exported. That needs a design of its own.
 - **A third fact for rows past the row limit, and still no number.**
-  `exceedsRowLimit` is true when the dataset holds more rows than Power BI
+  `mayTruncateOnExport` is true when the dataset holds more rows than Power BI
   supplies in one request. Deneb knows that limit from its own capabilities,
   where it is fixed when the visual is built, so the spec holds no number. The
-  reporter suggested the name `exceedsSafeCount`. The fact is named for what it
-  measures, because Deneb cannot promise what an export will do.
+  reporter suggested the name `exceedsSafeCount`, and the fact was first built
+  as `exceedsRowLimit`. That name read as a limit that rows cannot pass, when
+  it is only the most that one request is sure to bring. The fact is now named
+  for what an author uses it for. It says "may" because Deneb cannot promise
+  what an export will do.
 - **One flag for each warning.** `isTruncated` answers "are rows missing
-  here?". `exceedsRowLimit` answers "may an export show fewer rows than the
+  here?". `mayTruncateOnExport` answers "may an export show fewer rows than the
   screen?". An author never has to combine them. An earlier definition, "the
-  complete result is bigger than the row limit", needed
-  `exceedsRowLimit && !isTruncated` for the export warning, and that expression
-  was wrong when Power BI stops part-way through a large result.
-- **The facts are named `isTruncated`, `rowCount` and `exceedsRowLimit`.**
+  complete result is bigger than the row limit", needed the flag and
+  `!isTruncated` together for the export warning, and that expression was
+  wrong when Power BI stops part-way through a large result.
+- **The facts are named `isTruncated`, `rowCount` and `mayTruncateOnExport`.**
 - **Whether a cross-highlight is active is not in the first cut.** The dataset
   already knows it, so it can follow without a change of shape.
 - **The author's own `denebData` wins.** A spec that defines the name keeps its
@@ -116,13 +119,13 @@ the spec has to know that its rows took more than one request.
 - R2. Its value is an object with one entry for each dataset Deneb supplies,
   keyed by the dataset's name. Today there is one: `dataset`.
 - R3. Each entry has `isTruncated` (true or false), `rowCount` (a number) and
-  `exceedsRowLimit` (true or false).
+  `mayTruncateOnExport` (true or false).
 - R4. If the spec defines a top-level signal named `denebData`, or a Vega-Lite
   param of that name in any view, the author's definition is kept and Deneb
   adds none.
 - R5. The signal is present in Deneb, in Deneb Runtime and on any other host of
   the viewer. A host that reports nothing about its data gets
-  `isTruncated: false`, `exceedsRowLimit: false` and a `rowCount` equal to the
+  `isTruncated: false`, `mayTruncateOnExport: false` and a `rowCount` equal to the
   number of rows supplied.
 - R6. The current values show in the editor's signal viewer, like any other
   signal.
@@ -143,9 +146,9 @@ the spec has to know that its rows took more than one request.
 - R11. A row count never sets it by itself. A dataset that fills the window
   exactly, with no rows left behind, is not truncated.
 
-**`exceedsRowLimit`**
+**`mayTruncateOnExport`**
 
-- R14. `exceedsRowLimit` is true when `rowCount` is greater than the most rows
+- R14. `mayTruncateOnExport` is true when `rowCount` is greater than the most rows
   the host supplies in one request, and false otherwise.
 - R15. A dataset that fills that limit exactly took one request and does not
   exceed it.
@@ -188,14 +191,14 @@ the spec has to know that its rows took more than one request.
 - AE10. **Covers R7, R8.** A filter leaves no rows: `rowCount` 0, `isTruncated`
   false.
 - AE11. **Covers R14.** 35,000 rows, override on, every row arrives: `rowCount`
-  35000, `isTruncated` false, `exceedsRowLimit` true.
+  35000, `isTruncated` false, `mayTruncateOnExport` true.
 - AE12. **Covers R14.** 35,000 rows, override off: `rowCount` 30000,
-  `isTruncated` true, `exceedsRowLimit` false.
+  `isTruncated` true, `mayTruncateOnExport` false.
 - AE13. **Covers R15.** Exactly 30,000 rows, override on or off:
-  `exceedsRowLimit` false.
+  `mayTruncateOnExport` false.
 - AE14. **Covers R17.** Override on, and Power BI stops at 40,000 rows of a
-  larger result: `rowCount` 40000, `isTruncated` true, `exceedsRowLimit` true.
-- AE15. **Covers R5.** The web sample: `exceedsRowLimit` false, however many
+  larger result: `rowCount` 40000, `isTruncated` true, `mayTruncateOnExport` true.
+- AE15. **Covers R5.** The web sample: `mayTruncateOnExport` false, however many
   rows it supplies.
 
 ## What is already known
@@ -237,7 +240,7 @@ Deneb's loading message.
 - The reporter's case: a spec that shows a message when
   `denebData.dataset.isTruncated` is true, with no hard-coded limit.
 - Desktop, override on: tables of 30,000, 30,001 and 45,000 rows give
-  `exceedsRowLimit` false, true and true (AE11, AE13). With the override off,
+  `mayTruncateOnExport` false, true and true (AE11, AE13). With the override off,
   all three give false (AE12).
 - A wide table of more than 30,000 rows, override off: `rowCount` is still 30000. This checks that Power BI fills the first window whatever the width
   of the rows, which R14 depends on.
@@ -249,7 +252,7 @@ Deneb's loading message.
   export seen, the chart was drawn with no rows. A spec in that position reads
   the facts of an empty, complete dataset, so neither flag warns inside the
   export. This is existing behaviour and the feature does not change it:
-  `exceedsRowLimit` lets a spec warn on screen beforehand.
+  `mayTruncateOnExport` lets a spec warn on screen beforehand.
 - A spec that already has a signal or param named `denebData` gets none of
   this (R4).
 - If mapping the data fails and no rows are stored, `rowCount` is 0 and
@@ -280,7 +283,7 @@ Deneb's loading message.
   Power BI API version is raised.
 - **Power BI supplies a first window smaller than the one declared.** A
   dataset loaded over several requests could then stay under the limit, and
-  `exceedsRowLimit` would be false when it should be true. Only a table of one
+  `mayTruncateOnExport` would be false when it should be true. Only a table of one
   narrow column has been checked. The wide-table check in the validation
   gates covers it.
 - **Authors read `isTruncated` as "the data is wrong".** The documentation
