@@ -195,14 +195,14 @@ describe('dataset sync', () => {
         expect(synced.isTruncated).toBe(true);
     });
 
-    it('marks a dataset that holds more rows than the row limit as one an export may truncate', () => {
+    it('marks a dataset that holds more rows than the row limit', () => {
         const { synced } = syncDataset({ rowCount: 30001 }, 30000);
-        expect(synced.mayTruncateOnExport).toBe(true);
+        expect(synced.exceedsSafeRowLimit).toBe(true);
     });
 
     it('does not mark a dataset that fills the row limit exactly', () => {
         const { synced } = syncDataset({ rowCount: 30000 }, 30000);
-        expect(synced.mayTruncateOnExport).toBe(false);
+        expect(synced.exceedsSafeRowLimit).toBe(false);
     });
 
     it('marks a truncated dataset that was loaded past the row limit', () => {
@@ -210,13 +210,13 @@ describe('dataset sync', () => {
             { rowCount: 40000, isTruncated: true },
             30000
         );
-        expect(synced.mayTruncateOnExport).toBe(true);
+        expect(synced.exceedsSafeRowLimit).toBe(true);
         expect(synced.isTruncated).toBe(true);
     });
 
     it('never marks a dataset when no row limit is given', () => {
         const { synced } = syncDataset({ rowCount: 100000 });
-        expect(synced.mayTruncateOnExport).toBe(false);
+        expect(synced.exceedsSafeRowLimit).toBe(false);
     });
 });
 

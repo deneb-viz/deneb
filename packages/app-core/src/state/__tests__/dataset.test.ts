@@ -38,45 +38,45 @@ describe('dataset slice', () => {
         expect(getState().dataset).toEqual({
             fields: {},
             values: [],
-            isTruncated: false,
-            mayTruncateOnExport: false
+            exceedsSafeRowLimit: false,
+            isTruncated: false
         });
     });
 
-    it('stores whether an export may show fewer rows in the same write as the rows', () => {
+    it('stores whether the rows exceed the row limit in the same write as the rows', () => {
         const { getState } = makeSliceHarness();
         getState().updateDataset({
             dataset: {
                 fields: ['a'],
                 values: [{ a: 1 }, { a: 2 }],
-                mayTruncateOnExport: true
+                exceedsSafeRowLimit: true
             }
         });
         expect(getState().dataset.values).toEqual([{ a: 1 }, { a: 2 }]);
-        expect(getState().dataset.mayTruncateOnExport).toBe(true);
+        expect(getState().dataset.exceedsSafeRowLimit).toBe(true);
     });
 
-    it('treats a dataset from a host that leaves the export flag out as one that exports in full', () => {
+    it('treats a dataset from a host that names no row limit as within it', () => {
         const { getState } = makeSliceHarness();
         getState().updateDataset({
             dataset: { fields: ['a'], values: [{ a: 1 }] }
         });
-        expect(getState().dataset.mayTruncateOnExport).toBe(false);
+        expect(getState().dataset.exceedsSafeRowLimit).toBe(false);
     });
 
-    it('clears the export flag when a dataset that exports in full follows one that may not', () => {
+    it('clears the row limit flag when a dataset within the limit follows one over it', () => {
         const { getState } = makeSliceHarness();
         getState().updateDataset({
             dataset: {
                 fields: ['a'],
                 values: [{ a: 1 }],
-                mayTruncateOnExport: true
+                exceedsSafeRowLimit: true
             }
         });
         getState().updateDataset({
             dataset: { fields: ['a'], values: [{ a: 1 }] }
         });
-        expect(getState().dataset.mayTruncateOnExport).toBe(false);
+        expect(getState().dataset.exceedsSafeRowLimit).toBe(false);
     });
 
     it('stores the truncation flag in the same write as the rows', () => {

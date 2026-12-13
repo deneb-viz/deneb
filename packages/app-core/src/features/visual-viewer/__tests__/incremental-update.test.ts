@@ -98,8 +98,8 @@ describe('performIncrementalUpdate — dataset facts', () => {
             view: asView(view),
             values: [{ a: 1 }],
             datasetFacts: {
+                exceedsSafeRowLimit: false,
                 isTruncated: true,
-                mayTruncateOnExport: false,
                 rowCount: 1
             },
             onFailure: vi.fn(),
@@ -108,8 +108,8 @@ describe('performIncrementalUpdate — dataset facts', () => {
 
         expect(view.signal).toHaveBeenCalledWith('denebData', {
             dataset: {
+                exceedsSafeRowLimit: false,
                 isTruncated: true,
-                mayTruncateOnExport: false,
                 rowCount: 1
             }
         });
@@ -138,8 +138,8 @@ describe('performIncrementalUpdate — dataset facts', () => {
             view: asView(view),
             values: [{ a: 1 }],
             datasetFacts: {
+                exceedsSafeRowLimit: false,
                 isTruncated: false,
-                mayTruncateOnExport: false,
                 rowCount: 1
             },
             onFailure: vi.fn(),
@@ -154,8 +154,8 @@ describe('performIncrementalUpdate — dataset facts', () => {
         expect(view.data).toHaveBeenCalledWith('dataset', [{ a: 1 }]);
         expect(view.signal).toHaveBeenCalledWith('denebData', {
             dataset: {
+                exceedsSafeRowLimit: false,
                 isTruncated: false,
-                mayTruncateOnExport: false,
                 rowCount: 1
             }
         });
@@ -190,8 +190,8 @@ describe('performIncrementalUpdate — dataset facts', () => {
             view: asView(view),
             values: [{ a: 1 }],
             datasetFacts: {
+                exceedsSafeRowLimit: false,
                 isTruncated: false,
-                mayTruncateOnExport: false,
                 rowCount: 1
             },
             onFailure,
@@ -382,16 +382,16 @@ describe('writeDatasetFacts', () => {
         const { view } = makeFakeView();
 
         writeDatasetFacts(asView(view), {
+            exceedsSafeRowLimit: false,
             isTruncated: true,
-            mayTruncateOnExport: false,
             rowCount: 29999
         });
 
         expect(view.runAsync).toHaveBeenCalledTimes(1);
         expect(view.signal).toHaveBeenCalledWith('denebData', {
             dataset: {
+                exceedsSafeRowLimit: false,
                 isTruncated: true,
-                mayTruncateOnExport: false,
                 rowCount: 29999
             }
         });
@@ -411,8 +411,8 @@ describe('writeDatasetFacts', () => {
         };
 
         writeDatasetFacts(asView(view), {
+            exceedsSafeRowLimit: false,
             isTruncated: false,
-            mayTruncateOnExport: false,
             rowCount: 3
         });
         expect(view.signal).not.toHaveBeenCalled();
@@ -420,8 +420,8 @@ describe('writeDatasetFacts', () => {
         startRun?.();
         expect(view.signal).toHaveBeenCalledWith('denebData', {
             dataset: {
+                exceedsSafeRowLimit: false,
                 isTruncated: false,
-                mayTruncateOnExport: false,
                 rowCount: 3
             }
         });
@@ -431,8 +431,8 @@ describe('writeDatasetFacts', () => {
         const { view, deferreds } = makeFakeView();
 
         writeDatasetFacts(asView(view), {
+            exceedsSafeRowLimit: false,
             isTruncated: false,
-            mayTruncateOnExport: false,
             rowCount: 1
         });
         deferreds[0].reject(new Error('run failed'));

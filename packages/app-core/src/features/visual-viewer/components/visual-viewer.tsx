@@ -212,8 +212,8 @@ export const VisualViewer = ({
         scrollEventThrottle,
         lastCompiled,
         values,
+        exceedsSafeRowLimit,
         isTruncated,
-        mayTruncateOnExport,
         compileSpec,
         enableIncrementalDataUpdates,
         incrementalUpdateThreshold,
@@ -243,8 +243,8 @@ export const VisualViewer = ({
         scrollEventThrottle: state.visualRender.scrollEventThrottle,
         lastCompiled: state.compilation.lastCompiled,
         values: state.dataset.values,
+        exceedsSafeRowLimit: state.dataset.exceedsSafeRowLimit,
         isTruncated: state.dataset.isTruncated,
-        mayTruncateOnExport: state.dataset.mayTruncateOnExport,
         compileSpec: state.compilation.compile,
         enableIncrementalDataUpdates:
             state.compilation.enableIncrementalDataUpdates,
@@ -478,7 +478,7 @@ export const VisualViewer = ({
         // The facts that describe `values`. A spec that defines `denebData`
         // itself keeps its own value, so there is nothing to write for it.
         const datasetFacts = patchedDenebData
-            ? { isTruncated, mayTruncateOnExport, rowCount: values.length }
+            ? { exceedsSafeRowLimit, isTruncated, rowCount: values.length }
             : undefined;
 
         if (dataChangeAction === 'ignore') {
@@ -601,8 +601,8 @@ export const VisualViewer = ({
         });
     }, [
         values,
+        exceedsSafeRowLimit,
         isTruncated,
-        mayTruncateOnExport,
         patchedDenebData,
         viewReady,
         isActive,
