@@ -278,7 +278,7 @@ jobs:
                   echo "Last versioned tag: $LAST_TAG"
             - name: Generate changelog
               id: changelog
-              uses: requarks/changelog-action@7ce6be4c4d2233ae2a943694ca34f23aeafa1054 # v1.11.0
+              uses: requarks/changelog-action@bb0f257cc9bf3b652c06448c67233d79121e9cf9 # v1.12.0
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
                   fromTag: ${{ github.ref_name }}
